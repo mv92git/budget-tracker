@@ -61,7 +61,7 @@ const uid = () => {
 // ==========================================
 // 2. DATA STORE
 // ==========================================
-const STORAGE_KEY = 'm3_budget_tracker_data_v3';
+const STORAGE_KEY = 'm3_budget_tracker_data_v4';
 
 const DEFAULT_CATEGORIES = {
   expenses: [
@@ -96,13 +96,16 @@ const DEFAULT_CATEGORIES = {
 
 const getInitialData = () => {
   return {
-    version: 3,
+    version: 4,
     lastUpdated: new Date().toISOString(),
     profile: {
-      name: '',
+      name: 'Family Primary',
       monthlyBudgetLimit: 0,
       monthlyIncome: 0
     },
+    members: [
+      { id: 'mem_1', name: 'Mayank (Admin)', email: 'mayankvrsh@gmail.com', role: 'Primary' }
+    ],
     gdrive: {
       clientId: '',
       folderName: 'BudgetTracker_Sync',
@@ -267,6 +270,19 @@ class Store {
   deleteBill(id) {
     this.data.bills = this.data.bills.filter(b => b.id !== id);
     this.save();
+  }
+
+  addMember(member) {
+    if (!this.data.members) this.data.members = [];
+    this.data.members.push(member);
+    this.save();
+  }
+
+  deleteMember(id) {
+    if (this.data.members.length <= 1) return false;
+    this.data.members = this.data.members.filter(m => m.id !== id);
+    this.save();
+    return true;
   }
 
   updateProfile(profileData) {
@@ -546,6 +562,8 @@ class BudgetApp {
   }
 
   init() {
+    this.selectedMember = 'ALL';
+
     // 1. Setup Month Picker with valid format (YYYY-MM)
     const monthPicker = document.getElementById('global-month-picker');
     if (monthPicker) {
@@ -555,6 +573,16 @@ class BudgetApp {
           this.selectedMonth = e.target.value;
           this.refreshCurrentView();
         }
+      });
+    }
+
+    // 1.1 Setup Member Picker
+    this.updateMemberPickerOptions();
+    const memberPicker = document.getElementById('global-member-picker');
+    if (memberPicker) {
+      memberPicker.addEventListener('change', (e) => {
+        this.selectedMember = e.target.value;
+        this.refreshCurrentView();
       });
     }
 
@@ -602,6 +630,14 @@ class BudgetApp {
 
     this.setupModals();
     this.render();
+  }
+
+  updateMemberPickerOptions() {
+    const memberPicker = document.getElementById('global-member-picker');
+    if (!memberPicker) return;
+    const members = this.store.getState().members || [{ id: 'mem_1', name: 'Primary' }];
+    memberPicker.innerHTML = `<option value="ALL">Family (All Members)</option>` + 
+      members.map(m => `<option value="${m.id}" ${this.selectedMember === m.id ? 'selected' : ''}>👤 ${m.name}</option>`).join('');
   }
 
   switchTab(tab) {
@@ -669,10 +705,15 @@ class BudgetApp {
   // --- 1. DASHBOARD VIEW ---
   renderDashboard() {
     const state = this.store.getState();
-    const monthExpenses = (state.expenses || []).filter(e => e.month === this.selectedMonth);
-    const monthInvestments = (state.investments || []).filter(i => i.month === this.selectedMonth);
-    const bills = (state.bills || []).filter(b => b.month === this.selectedMonth);
-    const creditCards = state.creditCards || [];
+    let monthExpenses = (state.expenses || []).filter(e => e.month === this.selectedMonth);
+    let monthInvestments = (state.investments || []).filter(i => i.month === this.selectedMonth);
+    let bills = (state.bills || []).filter(b => b.month === this.selectedMonth);
+    let creditCards = state.creditCards || [];
+
+    if (this.selectedMember && this.selectedMember !== 'ALL') {
+      monthExpenses = monthExpenses.filter(e => e.memberId === this.selectedMember);
+      creditCards = creditCards.filter(c => c.memberId === this.selectedMember);
+    }
 
     const monthlyIncome = state.monthlyBudgets?.[this.selectedMonth]?.income || state.profile.monthlyIncome || 0;
     const budgetLimit = state.monthlyBudgets?.[this.selectedMonth]?.budgetLimit || state.profile.monthlyBudgetLimit || 0;
@@ -705,11 +746,15 @@ class BudgetApp {
     const unpaidBills = bills.filter(b => !b.isPaid);
     const unpaidBillsTotal = unpaidBills.reduce((sum, b) => sum + Number(b.amount || 0), 0);
 
+    const memberName = (this.selectedMember && this.selectedMember !== 'ALL')
+      ? (state.members || []).find(m => m.id === this.selectedMember)?.name || 'Member'
+      : 'Family Overview';
+
     this.contentContainer.innerHTML = `
       <div class="section-header">
         <div>
-          <h1 class="page-title">Financial Overview</h1>
-          <p class="page-subtitle">Monthly financial health & tracking for <strong>${formatMonthYear(this.selectedMonth)}</strong></p>
+          <h1 class="page-title">${memberName}</h1>
+          <p class="page-subtitle">Monthly tracking for <strong>${formatMonthYear(this.selectedMonth)}</strong></p>
         </div>
         <div style="display: flex; gap: 8px;">
           <button class="btn btn-tonal" id="btn-edit-month-budget">
@@ -729,12 +774,12 @@ class BudgetApp {
             <div class="kpi-icon"><span class="material-symbols-rounded">account_balance_wallet</span></div>
           </div>
           <div class="kpi-value">${formatINR(monthlyIncome)}</div>
-          <div class="kpi-subtext">Estimated Net Inflow</div>
+          <div class="kpi-subtext">Estimated Inflow</div>
         </div>
 
         <div class="kpi-card kpi-red">
           <div class="kpi-header">
-            <span class="kpi-label">House & Living Expenses</span>
+            <span class="kpi-label">Expenses</span>
             <div class="kpi-icon"><span class="material-symbols-rounded">shopping_bag</span></div>
           </div>
           <div class="kpi-value">${formatINR(totalExpenses)}</div>
@@ -747,16 +792,16 @@ class BudgetApp {
             <div class="kpi-icon"><span class="material-symbols-rounded">trending_up</span></div>
           </div>
           <div class="kpi-value">${formatINR(totalInvestments)}</div>
-          <div class="kpi-subtext">Wealth compounding this month</div>
+          <div class="kpi-subtext">Compounding this month</div>
         </div>
 
         <div class="kpi-card ${creditUtilizationPct > 30 ? 'kpi-amber' : 'kpi-purple'}">
           <div class="kpi-header">
-            <span class="kpi-label">Credit Card Outstanding</span>
+            <span class="kpi-label">Cards & Wallet Dues</span>
             <div class="kpi-icon"><span class="material-symbols-rounded">credit_card</span></div>
           </div>
           <div class="kpi-value">${formatINR(totalCreditOutstanding)}</div>
-          <div class="kpi-subtext">${creditUtilizationPct}% limit utilization ${creditUtilizationPct > 30 ? '⚠️ High' : '✅ Optimal (<30%)'}</div>
+          <div class="kpi-subtext">${creditUtilizationPct}% utilization ${creditUtilizationPct > 30 ? '⚠️ High' : '✅ Optimal'}</div>
         </div>
       </div>
 
@@ -868,7 +913,7 @@ class BudgetApp {
             <div class="card-panel-header">
               <div class="card-panel-title">
                 <span class="material-symbols-rounded" style="color: var(--md-sys-color-primary)">credit_card</span>
-                Cards Overview
+                Cards & Wallets Overview
               </div>
             </div>
             <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -908,15 +953,19 @@ class BudgetApp {
   // --- 2. EXPENSES VIEW ---
   renderExpenses() {
     const state = this.store.getState();
-    const expenses = (state.expenses || []).filter(e => e.month === this.selectedMonth);
+    let expenses = (state.expenses || []).filter(e => e.month === this.selectedMonth);
+    if (this.selectedMember && this.selectedMember !== 'ALL') {
+      expenses = expenses.filter(e => e.memberId === this.selectedMember);
+    }
     const categories = state.categories.expenses;
+    const members = state.members || [];
     const totalExpenses = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
     this.contentContainer.innerHTML = `
       <div class="section-header">
         <div>
           <h1 class="page-title">House & Living Expenses</h1>
-          <p class="page-subtitle">Track rent, groceries, domestic help, utilities, and daily spending for ${formatMonthYear(this.selectedMonth)}</p>
+          <p class="page-subtitle">Track rent, groceries, domestic help, utilities, and Amazon Pay / UPI spending for ${formatMonthYear(this.selectedMonth)}</p>
         </div>
         <div style="display: flex; gap: 8px;">
           <button class="btn btn-primary" id="btn-add-expense-modal">
@@ -944,8 +993,8 @@ class BudgetApp {
         ${expenses.length === 0 ? `
           <div class="empty-state">
             <span class="material-symbols-rounded">receipt_long</span>
-            <div class="empty-title">No expenses recorded for this month</div>
-            <p>Start recording your house expenses by clicking "+ Add New Expense".</p>
+            <div class="empty-title">No expenses recorded for this selection</div>
+            <p>Start recording your expenses by clicking "+ Add New Expense".</p>
           </div>
         ` : `
           <div class="table-responsive">
@@ -955,6 +1004,7 @@ class BudgetApp {
                   <th>Date</th>
                   <th>Description</th>
                   <th>Category</th>
+                  <th>Member / User</th>
                   <th>Payment Mode</th>
                   <th>Notes</th>
                   <th style="text-align: right;">Amount (₹)</th>
@@ -964,6 +1014,7 @@ class BudgetApp {
               <tbody>
                 ${expenses.map(item => {
                   const cat = categories.find(c => c.id === item.categoryId) || { name: item.categoryId, icon: 'category', color: '#5f6368' };
+                  const mem = members.find(m => m.id === item.memberId);
                   return `
                     <tr data-category="${item.categoryId}">
                       <td style="white-space: nowrap; font-weight: 500;">${formatDateIN(item.date)}</td>
@@ -974,7 +1025,10 @@ class BudgetApp {
                           ${cat.name}
                         </span>
                       </td>
-                      <td><span class="chip chip-neutral">${item.paymentMode || 'UPI / NetBanking'}</span></td>
+                      <td>
+                        ${mem ? `<span class="chip chip-neutral" style="font-size: 11px;">👤 ${mem.name}</span>` : '<span style="color: var(--md-sys-color-outline);">-</span>'}
+                      </td>
+                      <td><span class="chip ${item.paymentMode === 'Amazon Pay Wallet' ? 'chip-warning' : 'chip-neutral'}">${item.paymentMode || 'UPI'}</span></td>
                       <td style="color: var(--md-sys-color-on-surface-variant); font-size: 13px;">${item.notes || '-'}</td>
                       <td style="text-align: right; font-weight: 700; font-size: 15px;">${formatINR(item.amount)}</td>
                       <td style="text-align: center; white-space: nowrap;">
@@ -1574,6 +1628,60 @@ class BudgetApp {
         </div>
       </div>
 
+      <!-- Family Members / Multi-User Manager -->
+      <div class="card-panel">
+        <div class="card-panel-header">
+          <div class="card-panel-title">
+            <span class="material-symbols-rounded" style="color: var(--color-inr-purple);">group</span>
+            Family Members & Shared Accounts (${state.members ? state.members.length : 1})
+          </div>
+        </div>
+
+        <p style="font-size: 14px; color: var(--md-sys-color-on-surface-variant); margin-bottom: 16px;">
+          Add family members (e.g. Spouse, Parents, Kids) so you can tag who made which expense, who owns which Amazon Pay/Credit card, and filter views per user or see whole-family totals.
+        </p>
+
+        <!-- Members List -->
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px;">
+          ${(state.members || []).map(m => `
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-corner-md);">
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px;">
+                  ${m.name.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <div style="font-weight: 600; font-size: 14px;">${m.name}</div>
+                  <div style="font-size: 12px; color: var(--md-sys-color-on-surface-variant);">${m.email || 'Family Account'} ${m.role ? `• <span class="chip chip-neutral" style="padding: 2px 6px; font-size: 10px;">${m.role}</span>` : ''}</div>
+                </div>
+              </div>
+              <div>
+                ${(state.members || []).length > 1 ? `
+                  <button class="btn-icon btn-delete-member" data-id="${m.id}" title="Remove Member">
+                    <span class="material-symbols-rounded" style="font-size: 18px; color: var(--md-sys-color-error);">delete</span>
+                  </button>
+                ` : '<span class="chip chip-success" style="font-size: 11px;">Primary</span>'}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Add Member Form -->
+        <form id="form-add-member" style="background: var(--md-sys-color-surface-container); padding: 16px; border-radius: var(--shape-corner-md);">
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 10px;">+ Add New Family Member</div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom: 0;">
+              <input type="text" id="new-member-name" class="form-input" placeholder="Member Name (e.g. Spouse / Sibling)" required>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <input type="email" id="new-member-email" class="form-input" placeholder="Google Email (for sync / login)">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-tonal" style="margin-top: 12px;">
+            <span class="material-symbols-rounded">person_add</span> Add Member
+          </button>
+        </form>
+      </div>
+
       <!-- Financial Profile Defaults -->
       <div class="card-panel">
         <div class="card-panel-header">
@@ -1586,8 +1694,8 @@ class BudgetApp {
         <form id="form-profile-settings">
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label" for="profile-name">Your Name / Household Name</label>
-              <input type="text" id="profile-name" class="form-input" value="${profile.name || 'User'}">
+              <label class="form-label" for="profile-name">Family / Household Name</label>
+              <input type="text" id="profile-name" class="form-input" value="${profile.name || 'Family Primary'}">
             </div>
             <div class="form-group">
               <label class="form-label" for="profile-income">Default Monthly Net Income (₹)</label>
@@ -1667,6 +1775,35 @@ class BudgetApp {
       }
     });
 
+    // Add Member Form
+    document.getElementById('form-add-member')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('new-member-name').value.trim();
+      const email = document.getElementById('new-member-email').value.trim();
+      if (name) {
+        this.store.addMember({ id: 'mem_' + uid(), name, email, role: 'Family Member' });
+        this.showToast(`Family member "${name}" added`);
+        this.updateMemberPickerOptions();
+        this.render();
+      }
+    });
+
+    // Delete Member
+    this.contentContainer.querySelectorAll('.btn-delete-member').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (confirm('Remove this family member?')) {
+          const ok = this.store.deleteMember(btn.dataset.id);
+          if (ok) {
+            this.showToast('Member removed');
+            this.updateMemberPickerOptions();
+            this.render();
+          } else {
+            this.showToast('Cannot remove primary admin member', true);
+          }
+        }
+      });
+    });
+
     document.getElementById('form-profile-settings')?.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('profile-name').value.trim();
@@ -1697,6 +1834,7 @@ class BudgetApp {
           const parsed = JSON.parse(event.target.result);
           this.store.importData(parsed);
           this.showToast('Backup restored successfully!');
+          this.updateMemberPickerOptions();
           this.render();
         } catch (err) {
           this.showToast('Invalid JSON file', true);
@@ -1709,6 +1847,7 @@ class BudgetApp {
       if (confirm('Reset to default sample data?')) {
         this.store.resetToDefault();
         this.showToast('Reset to demo data');
+        this.updateMemberPickerOptions();
         this.render();
       }
     });
@@ -1734,14 +1873,15 @@ class BudgetApp {
       const categoryId = document.getElementById('modal-exp-category').value;
       const date = document.getElementById('modal-exp-date').value || new Date().toISOString().slice(0, 10);
       const paymentMode = document.getElementById('modal-exp-mode').value;
+      const memberId = document.getElementById('modal-exp-member').value;
       const notes = document.getElementById('modal-exp-notes').value.trim();
       const month = date.slice(0, 7);
 
       if (id) {
-        this.store.updateExpense(id, { title, amount, categoryId, date, paymentMode, notes, month });
+        this.store.updateExpense(id, { title, amount, categoryId, date, paymentMode, memberId, notes, month });
         this.showToast('Expense updated');
       } else {
-        this.store.addExpense({ id: uid(), month, date, title, categoryId, amount, paymentMode, notes });
+        this.store.addExpense({ id: uid(), month, date, title, categoryId, amount, paymentMode, memberId, notes });
         this.showToast('Expense added');
       }
       document.getElementById('modal-expense').classList.remove('show');
@@ -1807,13 +1947,14 @@ class BudgetApp {
       const statementDate = document.getElementById('modal-card-statement-date').value.trim();
       const dueDate = document.getElementById('modal-card-due-date').value.trim();
       const cardColor = document.getElementById('modal-card-color').value;
+      const memberId = document.getElementById('modal-card-member').value;
 
       if (id) {
-        this.store.updateCreditCard(id, { bank, cardName, last4, creditLimit, currentOutstanding, statementDate, dueDate, cardColor });
+        this.store.updateCreditCard(id, { bank, cardName, last4, creditLimit, currentOutstanding, statementDate, dueDate, cardColor, memberId });
         this.showToast('Card updated');
       } else {
-        this.store.addCreditCard({ id: uid(), bank, cardName, last4, creditLimit, currentOutstanding, statementDate, dueDate, autoDebit: false, cardColor });
-        this.showToast('Credit card added');
+        this.store.addCreditCard({ id: uid(), bank, cardName, last4, creditLimit, currentOutstanding, statementDate, dueDate, autoDebit: false, cardColor, memberId });
+        this.showToast('Card / Wallet added');
       }
       document.getElementById('modal-card').classList.remove('show');
       this.refreshCurrentView();
@@ -1860,6 +2001,12 @@ class BudgetApp {
     const catSelect = document.getElementById('modal-exp-category');
     catSelect.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
 
+    const members = this.store.getState().members || [{ id: 'mem_1', name: 'Primary' }];
+    const memberSelect = document.getElementById('modal-exp-member');
+    if (memberSelect) {
+      memberSelect.innerHTML = members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+    }
+
     if (item) {
       document.getElementById('modal-exp-modal-title').textContent = 'Edit Expense';
       document.getElementById('modal-exp-id').value = item.id;
@@ -1868,6 +2015,7 @@ class BudgetApp {
       document.getElementById('modal-exp-category').value = item.categoryId;
       document.getElementById('modal-exp-date').value = item.date;
       document.getElementById('modal-exp-mode').value = item.paymentMode || 'UPI';
+      if (memberSelect && item.memberId) memberSelect.value = item.memberId;
       document.getElementById('modal-exp-notes').value = item.notes || '';
     } else {
       document.getElementById('modal-exp-modal-title').textContent = 'Add House / Living Expense';
@@ -1941,8 +2089,14 @@ class BudgetApp {
 
   openCreditCardModal(item = null) {
     const modal = document.getElementById('modal-card');
+    const members = this.store.getState().members || [{ id: 'mem_1', name: 'Primary' }];
+    const memberSelect = document.getElementById('modal-card-member');
+    if (memberSelect) {
+      memberSelect.innerHTML = members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+    }
+
     if (item) {
-      document.getElementById('modal-card-modal-title').textContent = 'Edit Credit Card';
+      document.getElementById('modal-card-modal-title').textContent = 'Edit Card / Wallet';
       document.getElementById('modal-card-id').value = item.id;
       document.getElementById('modal-card-bank').value = item.bank;
       document.getElementById('modal-card-name').value = item.cardName;
@@ -1951,18 +2105,19 @@ class BudgetApp {
       document.getElementById('modal-card-outstanding').value = item.currentOutstanding;
       document.getElementById('modal-card-statement-date').value = item.statementDate || '';
       document.getElementById('modal-card-due-date').value = item.dueDate || '';
-      document.getElementById('modal-card-color').value = item.cardColor || 'gradient-hdfc';
+      document.getElementById('modal-card-color').value = item.cardColor || 'gradient-amazon';
+      if (memberSelect && item.memberId) memberSelect.value = item.memberId;
     } else {
-      document.getElementById('modal-card-modal-title').textContent = 'Add Credit Card';
+      document.getElementById('modal-card-modal-title').textContent = 'Add Credit Card / Amazon Pay Wallet';
       document.getElementById('modal-card-id').value = '';
-      document.getElementById('modal-card-bank').value = 'HDFC Bank';
-      document.getElementById('modal-card-name').value = '';
+      document.getElementById('modal-card-bank').value = 'Amazon Pay';
+      document.getElementById('modal-card-name').value = 'Amazon Pay Balance / ICICI';
       document.getElementById('modal-card-last4').value = '';
-      document.getElementById('modal-card-limit').value = '';
-      document.getElementById('modal-card-outstanding').value = '';
-      document.getElementById('modal-card-statement-date').value = '15';
-      document.getElementById('modal-card-due-date').value = '05';
-      document.getElementById('modal-card-color').value = 'gradient-hdfc';
+      document.getElementById('modal-card-limit').value = '100000';
+      document.getElementById('modal-card-outstanding').value = '0';
+      document.getElementById('modal-card-statement-date').value = '20';
+      document.getElementById('modal-card-due-date').value = '09';
+      document.getElementById('modal-card-color').value = 'gradient-amazon';
     }
     modal.classList.add('show');
   }

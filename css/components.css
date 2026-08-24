@@ -324,6 +324,7 @@
 .gradient-icici { background: linear-gradient(135deg, #a4161a, #ba181b); }
 .gradient-sbi { background: linear-gradient(135deg, #0077b6, #0096c7); }
 .gradient-axis { background: linear-gradient(135deg, #800020, #9d0208); }
+.gradient-amazon { background: linear-gradient(135deg, #131921, #232f3e); border-left: 4px solid #ff9900; }
 .gradient-generic { background: linear-gradient(135deg, #2b2d42, #4a4e69); }
 
 .cc-top {
