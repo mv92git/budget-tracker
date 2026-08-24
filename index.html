@@ -63,13 +63,19 @@
         <li>
           <a class="nav-item" data-tab="cards-bills" id="nav-cards-bills">
             <span class="material-symbols-rounded">credit_card</span>
-            <span>Cards & Bills</span>
+            <span>Credit Cards</span>
           </a>
         </li>
         <li>
           <a class="nav-item" data-tab="loans" id="nav-loans">
             <span class="material-symbols-rounded">account_balance</span>
             <span>Loans & EMIs</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav-item" data-tab="accounts" id="nav-accounts">
+            <span class="material-symbols-rounded">account_balance_wallet</span>
+            <span>Bank Accounts</span>
           </a>
         </li>
         <li>
@@ -183,6 +189,10 @@
     <a class="mobile-nav-item" data-tab="loans">
       <span class="material-symbols-rounded">account_balance</span>
       <span>Loans</span>
+    </a>
+    <a class="mobile-nav-item" data-tab="accounts">
+      <span class="material-symbols-rounded">account_balance_wallet</span>
+      <span>Banks</span>
     </a>
     <a class="mobile-nav-item" data-tab="settings">
       <span class="material-symbols-rounded">settings</span>
@@ -450,51 +460,6 @@
     </div>
   </div>
 
-  <!-- 5. Monthly Bill Modal -->
-  <div class="modal-backdrop" id="modal-bill">
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h2 class="modal-title" id="modal-bill-modal-title">Add Recurring Monthly Bill</h2>
-        <button class="btn-icon btn-close-modal" type="button"><span class="material-symbols-rounded">close</span></button>
-      </div>
-      <form id="form-bill-modal">
-        <input type="hidden" id="modal-bill-id">
-
-        <div class="form-group">
-          <label class="form-label" for="modal-bill-title">Bill / Subscription Title</label>
-          <input type="text" id="modal-bill-title" class="form-input" placeholder="e.g. Airtel Fiber / Netflix / BESCOM" required>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="modal-bill-amount">Amount (₹)</label>
-            <input type="number" id="modal-bill-amount" class="form-input" placeholder="1179.00" step="any" required min="0.01">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="modal-bill-category">Category</label>
-            <input type="text" id="modal-bill-category" class="form-input" placeholder="Broadband / Electricity / OTT">
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="modal-bill-duedate">Due Date</label>
-            <input type="date" id="modal-bill-duedate" class="form-input">
-          </div>
-          <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-top: 24px;">
-            <input type="checkbox" id="modal-bill-autopay" style="width: 18px; height: 18px;">
-            <label for="modal-bill-autopay" style="font-size: 13px; font-weight: 500;">Auto-Debit / AutoPay Enabled</label>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save Bill</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- 6. Monthly Target Modal -->
   <div class="modal-backdrop" id="modal-budget-limit">
     <div class="modal-dialog">
@@ -598,6 +563,158 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
           <button type="submit" class="btn btn-primary">Save Loan Record</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 8. Income / Inflow Modal -->
+  <div class="modal-backdrop" id="modal-income">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-inc-modal-title">Add Incoming Payment / Income</h2>
+        <button class="btn-icon btn-close-modal" type="button"><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <form id="form-income-modal">
+        <input type="hidden" id="modal-inc-id">
+
+        <div class="form-group">
+          <label class="form-label" for="modal-inc-source">Income Source / Description</label>
+          <input type="text" id="modal-inc-source" class="form-input" placeholder="e.g. Monthly Salary / Freelance / Dividend / Bonus / Rental Income / Gift" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-inc-amount">Credit Amount (₹)</label>
+            <input type="number" id="modal-inc-amount" class="form-input" placeholder="0.00" step="any" required min="0.01">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-inc-type">Income Category / Type</label>
+            <select id="modal-inc-type" class="form-select">
+              <option value="Salary">Primary Salary</option>
+              <option value="Freelance">Freelance / Consulting</option>
+              <option value="Business">Business / Side Hustle</option>
+              <option value="Dividends / Interest">Dividends / Bank Interest</option>
+              <option value="Rental Income">Rental Income</option>
+              <option value="Bonus / Incentive">Bonus / Incentive</option>
+              <option value="Cashback / Rewards">Cashback / Card Rewards</option>
+              <option value="Refund / Reimbursement">Refund / Expense Reimbursement</option>
+              <option value="Family / Gift">Family Credit / Gift</option>
+              <option value="Other Inflow">Other Credit</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-inc-month">Target Budget Month</label>
+            <input type="month" id="modal-inc-month" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-inc-date">Credit Received Date</label>
+            <input type="date" id="modal-inc-date" class="form-input" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-inc-account">Receiving Bank Account / Wallet</label>
+            <select id="modal-inc-account" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-inc-member">Family Member</label>
+            <select id="modal-inc-member" class="form-select"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modal-inc-notes">Notes / Employer / Reference</label>
+          <input type="text" id="modal-inc-notes" class="form-input" placeholder="e.g. Salary credited last day of month • Client invoice #402">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Income Credit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 9. Bank Account Modal -->
+  <div class="modal-backdrop" id="modal-account">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-acc-modal-title">Add Family Bank Account</h2>
+        <button class="btn-icon btn-close-modal" type="button"><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <form id="form-account-modal">
+        <input type="hidden" id="modal-acc-id">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-acc-bank">Bank / Financial Institution</label>
+            <input type="text" id="modal-acc-bank" class="form-input" placeholder="e.g. HDFC Bank, ICICI Bank, SBI, Axis" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-acc-type">Account Type</label>
+            <select id="modal-acc-type" class="form-select">
+              <option value="Salary Account">Primary Salary Account</option>
+              <option value="Savings Account">Savings Account</option>
+              <option value="Current Account">Current / Business Account</option>
+              <option value="Digital Wallet / PPI">Digital Wallet / Amazon Pay / Paytm</option>
+              <option value="Joint Family Account">Joint Family Account</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-acc-name">Account Nickname / Label</label>
+            <input type="text" id="modal-acc-name" class="form-input" placeholder="e.g. HDFC Salary A/C / ICICI Savings" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-acc-balance">Current Balance (₹)</label>
+            <input type="number" id="modal-acc-balance" class="form-input" placeholder="0.00" step="any" required min="0">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-acc-number">Last 4 Digits / A/C No.</label>
+            <input type="text" id="modal-acc-number" class="form-input" maxlength="8" placeholder="e.g. 9842">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-acc-ifsc">IFSC Code / Branch (Optional)</label>
+            <input type="text" id="modal-acc-ifsc" class="form-input" placeholder="e.g. HDFC0000123 / Bengaluru">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-acc-member">Account Holder (Family Member)</label>
+            <select id="modal-acc-member" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-acc-color">Card Skin Theme</label>
+            <select id="modal-acc-color" class="form-select">
+              <option value="gradient-hdfc">HDFC Classic Navy</option>
+              <option value="gradient-icici">ICICI Crimson Red</option>
+              <option value="gradient-sbi">SBI Ocean Blue</option>
+              <option value="gradient-axis">Axis Burgundy</option>
+              <option value="gradient-amazon">Amazon Pay Gold</option>
+              <option value="gradient-generic">Titanium Emerald Green</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modal-acc-notes">Notes / Purpose</label>
+          <input type="text" id="modal-acc-notes" class="form-input" placeholder="e.g. Used for monthly salary credit & SIP auto-debits">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Bank Account</button>
         </div>
       </form>
     </div>

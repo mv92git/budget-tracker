@@ -66,34 +66,38 @@ const STORAGE_KEY = 'm3_budget_tracker_data_v4';
 
 const DEFAULT_CATEGORIES = {
   expenses: [
-    { id: 'rent', name: 'House Rent / EMI', icon: 'home', color: '#1a73e8' },
-    { id: 'groceries', name: 'Groceries & Supplies', icon: 'shopping_cart', color: '#1e8e3e' },
-    { id: 'electricity_water', name: 'Electricity & Water', icon: 'bolt', color: '#f9ab00' },
-    { id: 'domestic_help', name: 'Cook / Maid / Driver', icon: 'cleaning_services', color: '#9334e6' },
-    { id: 'wifi_mobile', name: 'WiFi & Mobile Bills', icon: 'wifi', color: '#12b5cb' },
-    { id: 'fuel_cab', name: 'Fuel & Cab / Commute', icon: 'local_gas_station', color: '#e37400' },
-    { id: 'dining_out', name: 'Dining & Swiggy/Zomato', icon: 'restaurant', color: '#d93025' },
-    { id: 'shopping', name: 'Shopping & Personal Care', icon: 'checkroom', color: '#f439a0' },
-    { id: 'health_medical', name: 'Medicines & Doctor', icon: 'medical_services', color: '#e52592' },
-    { id: 'education', name: 'School / Kids Fees', icon: 'school', color: '#00796b' },
-    { id: 'cc_bill_payment', name: 'Credit Card Bill Payment', icon: 'credit_card', color: '#1a73e8' },
-    { id: 'loan_emi_payment', name: 'Loans & EMI Payment', icon: 'account_balance', color: '#d93025' },
-    { id: 'misc', name: 'Miscellaneous', icon: 'category', color: '#5f6368' }
+    { id: 'house_rent', name: 'House Rent', icon: 'apartment', emoji: '🏠', color: '#1a73e8' },
+    { id: 'house_maintenance', name: 'House Maintenance', icon: 'construction', emoji: '🔧', color: '#78909c' },
+    { id: 'electricity', name: 'Electricity', icon: 'bolt', emoji: '⚡', color: '#f57c00' },
+    { id: 'cook', name: 'Cook', icon: 'skillet', emoji: '👨‍🍳', color: '#ff7043' },
+    { id: 'maid', name: 'Maid', icon: 'mop', emoji: '🧹', color: '#8e24aa' },
+    { id: 'wifi_mobile', name: 'Wifi / Mobile', icon: 'cell_tower', emoji: '📶', color: '#00acc1' },
+    { id: 'fuel', name: 'Fuel', icon: 'local_gas_station', emoji: '⛽', color: '#e64a19' },
+    { id: 'cab_auto', name: 'Cab / Auto', icon: 'local_taxi', emoji: '🚕', color: '#fbc02d' },
+    { id: 'dining', name: 'Dining', icon: 'restaurant', emoji: '🍽️', color: '#e53935' },
+    { id: 'swiggy_zomato', name: 'Swiggy / Zomato', icon: 'delivery_dining', emoji: '🛵', color: '#d81b60' },
+    { id: 'groceries', name: 'Groceries', icon: 'shopping_cart', emoji: '🛒', color: '#43a047' },
+    { id: 'shopping', name: 'Shopping', icon: 'shopping_bag', emoji: '🛍️', color: '#ec407a' },
+    { id: 'medicines_hospital', name: 'Medicines / Hospital', icon: 'local_hospital', emoji: '💊', color: '#c2185b' },
+    { id: 'school', name: 'School', icon: 'school', emoji: '🎒', color: '#00897b' },
+    { id: 'insurance_payment', name: 'Insurance Payment', icon: 'shield_with_heart', emoji: '🛡️', color: '#2e7d32' },
+    { id: 'cc_bill_payment', name: 'CC Bill Pay', icon: 'credit_score', emoji: '💳', color: '#3949ab' },
+    { id: 'loan_emi_payment', name: 'Loan EMI', icon: 'account_balance', emoji: '🏦', color: '#b71c1c' }
   ],
   investments: [
-    { id: 'mf_sip', name: 'Mutual Fund SIP', icon: 'query_stats', color: '#1a73e8' },
-    { id: 'direct_stocks', name: 'Direct Equity / Stocks', icon: 'trending_up', color: '#1e8e3e' },
-    { id: 'ppf_epf', name: 'PPF / EPF / VPF', icon: 'savings', color: '#f9ab00' },
-    { id: 'nps', name: 'National Pension Scheme (NPS)', icon: 'account_balance', color: '#9334e6' },
-    { id: 'fd_rd', name: 'Fixed / Recurring Deposit', icon: 'lock_clock', color: '#12b5cb' },
-    { id: 'gold_sgb', name: 'Sovereign Gold Bond / Gold', icon: 'monetization_on', color: '#e37400' },
-    { id: 'crypto_reit', name: 'REITs / Other Assets', icon: 'apartment', color: '#00796b' }
+    { id: 'mf_sip', name: 'Mutual Fund SIP', icon: 'query_stats', emoji: '📈', color: '#1a73e8' },
+    { id: 'direct_stocks', name: 'Direct Equity / Stocks', icon: 'trending_up', emoji: '📊', color: '#1e8e3e' },
+    { id: 'ppf_epf', name: 'PPF / EPF / VPF', icon: 'savings', emoji: '🪙', color: '#f9ab00' },
+    { id: 'nps', name: 'National Pension Scheme (NPS)', icon: 'account_balance', emoji: '🏛️', color: '#9334e6' },
+    { id: 'fd_rd', name: 'Fixed / Recurring Deposit', icon: 'lock_clock', emoji: '🔒', color: '#12b5cb' },
+    { id: 'gold_sgb', name: 'Sovereign Gold Bond / Gold', icon: 'monetization_on', emoji: '🥇', color: '#e37400' },
+    { id: 'crypto_reit', name: 'REITs / Other Assets', icon: 'apartment', emoji: '🏢', color: '#00796b' }
   ],
   insurance: [
-    { id: 'health_ins', name: 'Health Insurance (Mediclaim)', icon: 'favorite', color: '#d93025' },
-    { id: 'term_life', name: 'Term Life Insurance', icon: 'shield', color: '#1a73e8' },
-    { id: 'car_bike', name: 'Motor / Vehicle Insurance', icon: 'directions_car', color: '#e37400' },
-    { id: 'home_ins', name: 'Home / Property Insurance', icon: 'roofing', color: '#1e8e3e' }
+    { id: 'health_ins', name: 'Health Insurance (Mediclaim)', icon: 'favorite', emoji: '🩺', color: '#d93025' },
+    { id: 'term_life', name: 'Term Life Insurance', icon: 'shield', emoji: '🛡️', color: '#1a73e8' },
+    { id: 'car_bike', name: 'Motor / Vehicle Insurance', icon: 'directions_car', emoji: '🚗', color: '#e37400' },
+    { id: 'home_ins', name: 'Home / Property Insurance', icon: 'roofing', emoji: '🏡', color: '#1e8e3e' }
   ]
 };
 
@@ -106,7 +110,7 @@ const AUTH_USER_STORAGE_KEY = 'm3_budget_gdrive_user_v1';
 const getInitialData = () => {
   const savedClientId = (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || DEFAULT_GOOGLE_CLIENT_ID;
   return {
-    version: 5,
+    version: 6,
     lastUpdated: new Date().toISOString(),
     profile: {
       name: 'Family Primary',
@@ -126,12 +130,14 @@ const getInitialData = () => {
     },
     categories: DEFAULT_CATEGORIES,
     monthlyBudgets: {},
+    incomes: [],
     expenses: [],
     investments: [],
     insurance: [],
     creditCards: [],
     loans: [],
-    bills: []
+    bills: [],
+    accounts: []
   };
 };
 
@@ -180,6 +186,27 @@ class Store {
 
   getState() {
     return this.data;
+  }
+
+  addIncome(item) {
+    if (!this.data.incomes) this.data.incomes = [];
+    this.data.incomes.unshift(item);
+    this.save();
+  }
+
+  updateIncome(id, updated) {
+    if (!this.data.incomes) this.data.incomes = [];
+    const idx = this.data.incomes.findIndex(i => i.id === id);
+    if (idx !== -1) {
+      this.data.incomes[idx] = { ...this.data.incomes[idx], ...updated };
+      this.save();
+    }
+  }
+
+  deleteIncome(id) {
+    if (!this.data.incomes) this.data.incomes = [];
+    this.data.incomes = this.data.incomes.filter(i => i.id !== id);
+    this.save();
   }
 
   addExpense(item) {
@@ -296,6 +323,27 @@ class Store {
     }
   }
 
+  addAccount(account) {
+    if (!this.data.accounts) this.data.accounts = [];
+    this.data.accounts.push(account);
+    this.save();
+  }
+
+  updateAccount(id, updated) {
+    if (!this.data.accounts) this.data.accounts = [];
+    const idx = this.data.accounts.findIndex(a => a.id === id);
+    if (idx !== -1) {
+      this.data.accounts[idx] = { ...this.data.accounts[idx], ...updated };
+      this.save();
+    }
+  }
+
+  deleteAccount(id) {
+    if (!this.data.accounts) this.data.accounts = [];
+    this.data.accounts = this.data.accounts.filter(a => a.id !== id);
+    this.save();
+  }
+
   deleteBill(id) {
     this.data.bills = this.data.bills.filter(b => b.id !== id);
     this.save();
@@ -342,6 +390,7 @@ class Store {
     }
     const currentClientId = this.data.gdrive?.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
     this.data = { ...getInitialData(), ...jsonData };
+    this.data.categories = DEFAULT_CATEGORIES;
     if (currentClientId && !this.data.gdrive.clientId) {
       this.data.gdrive.clientId = currentClientId;
     }
@@ -434,9 +483,40 @@ class GDriveSyncService {
         this.userEmail = profile.email;
         this.userName = profile.name;
         localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify({ email: this.userEmail, name: this.userName }));
+        return profile;
+      } else if (res.status === 401) {
+        this.handleAuthExpiry('Session expired. Please sign in again.');
+        return null;
       }
     } catch (e) {
       console.warn('Could not fetch user profile details', e);
+      return null;
+    }
+  }
+
+  handleAuthExpiry(msg = 'Google session expired. Please sign in again.') {
+    this.clearAuth();
+    this.notifyStatus({ state: 'error', message: msg });
+    if (window.app && typeof window.app.handleSessionLost === 'function') {
+      window.app.handleSessionLost(msg);
+    }
+  }
+
+  async validateActiveSession() {
+    if (!this.accessToken) {
+      this.clearAuth();
+      return false;
+    }
+    try {
+      const profile = await this.fetchUserProfile(this.accessToken);
+      if (!profile) {
+        this.handleAuthExpiry('Session has expired. Please sign in again to sync.');
+        return false;
+      }
+      return true;
+    } catch (err) {
+      this.handleAuthExpiry('Could not verify session. Please sign in again.');
+      return false;
     }
   }
 
@@ -476,14 +556,14 @@ class GDriveSyncService {
             }
           });
 
-          this.tokenClient.requestAccessToken({ prompt: '' });
+          // Always prompt account selection so each family member on any device can choose their own email
+          this.tokenClient.requestAccessToken({ prompt: 'select_account' });
         } catch (initErr) {
           reject(new Error(`Failed to initialize Google Sign-in: ${initErr.message}`));
         }
       };
 
       if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-        // Wait up to 3 seconds for GIS script to finish loading if needed
         let attempts = 0;
         const checkInterval = setInterval(() => {
           attempts++;
@@ -519,11 +599,15 @@ class GDriveSyncService {
     const token = await this.ensureToken();
     const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
       `name='${folderName}' and mimeType='${DRIVE_FOLDER_MIME}' and trashed=false`
-    )}&fields=files(id, name)`;
+    )}&fields=files(id, name)&spaces=drive`;
 
     const res = await fetch(searchUrl, {
       headers: { Authorization: `Bearer ${token}` }
     });
+    if (res.status === 401) {
+      this.handleAuthExpiry();
+      throw new Error('Google session expired (401). Please click Sign In with Google.');
+    }
     const data = await res.json();
     if (data.files && data.files.length > 0) {
       return data.files[0].id;
@@ -540,24 +624,51 @@ class GDriveSyncService {
         mimeType: DRIVE_FOLDER_MIME
       })
     });
+    if (createRes.status === 401) {
+      this.handleAuthExpiry();
+      throw new Error('Google session expired (401). Please click Sign In with Google.');
+    }
     const createData = await createRes.json();
     return createData.id;
   }
 
   async findBackupFile(folderId) {
     const token = await this.ensureToken();
-    const query = folderId
-      ? `name='${DRIVE_FILE_NAME}' and '${folderId}' in parents and trashed=false`
-      : `name='${DRIVE_FILE_NAME}' and trashed=false`;
+    
+    // First search inside the specified folder
+    if (folderId) {
+      const searchInFolderUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
+        `name='${DRIVE_FILE_NAME}' and '${folderId}' in parents and trashed=false`
+      )}&fields=files(id, name, modifiedTime)&spaces=drive`;
+      const res = await fetch(searchInFolderUrl, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.status === 401) {
+        this.handleAuthExpiry();
+        throw new Error('Google session expired (401). Please click Sign In with Google.');
+      }
+      const data = await res.json();
+      if (data.files && data.files.length > 0) {
+        return data.files[0];
+      }
+    }
 
-    const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id, name, modifiedTime)`;
-    const res = await fetch(searchUrl, {
+    // Fallback: search anywhere accessible by the app
+    const searchGlobalUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(
+      `name='${DRIVE_FILE_NAME}' and trashed=false`
+    )}&fields=files(id, name, modifiedTime)&spaces=drive`;
+    const globalRes = await fetch(searchGlobalUrl, {
       headers: { Authorization: `Bearer ${token}` }
     });
-    const data = await res.json();
-    if (data.files && data.files.length > 0) {
-      return data.files[0];
+    if (globalRes.status === 401) {
+      this.handleAuthExpiry();
+      throw new Error('Google session expired (401). Please click Sign In with Google.');
     }
+    const globalData = await globalRes.json();
+    if (globalData.files && globalData.files.length > 0) {
+      return globalData.files[0];
+    }
+
     return null;
   }
 
@@ -593,6 +704,11 @@ class GDriveSyncService {
         headers: { Authorization: `Bearer ${token}` },
         body: form
       });
+
+      if (res.status === 401) {
+        this.handleAuthExpiry();
+        throw new Error('Google session expired (401). Please click Sign In with Google.');
+      }
 
       if (!res.ok) throw new Error(`Google Drive upload error (Status: ${res.status})`);
       const fileData = await res.json();
@@ -633,6 +749,12 @@ class GDriveSyncService {
       const res = await fetch(downloadUrl, {
         headers: { Authorization: `Bearer ${token}` }
       });
+
+      if (res.status === 401) {
+        this.handleAuthExpiry();
+        throw new Error('Google session expired (401). Please click Sign In with Google.');
+      }
+
       if (!res.ok) throw new Error(`Download failed with status ${res.status}`);
 
       const jsonData = await res.json();
@@ -640,6 +762,7 @@ class GDriveSyncService {
       // Import directly into store without triggering push
       const currentClientId = this.store.getState().gdrive?.clientId || (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) || DEFAULT_GOOGLE_CLIENT_ID;
       this.store.data = { ...getInitialData(), ...jsonData };
+      this.store.data.categories = DEFAULT_CATEGORIES;
       this.store.data.gdrive.folderId = folderId;
       this.store.data.gdrive.fileId = existingFile.id;
       this.store.data.gdrive.lastSyncTime = new Date().toISOString();
@@ -756,21 +879,50 @@ class BudgetApp {
       }, 300);
     }
 
-    // 8. If already authenticated from previous session, restore profile & background sync
+    // 8. If already authenticated from previous session, validate token actively before trusting it
     if (this.isAuthenticated) {
-      this.unlockApp();
-      // Optional gentle background pull from Google Drive
-      setTimeout(() => {
-        this.gdriveService.pullFromDrive()
-          .then(() => {
-            this.render();
-          })
-          .catch(e => console.info('Background sync check:', e.message));
-      }, 1000);
+      this.gdriveService.validateActiveSession().then(isValid => {
+        if (isValid) {
+          this.unlockApp();
+          // Gentle background pull from Google Drive
+          this.gdriveService.pullFromDrive()
+            .then(() => {
+              this.matchLoggedInMember();
+              this.render();
+            })
+            .catch(e => console.info('Background sync check:', e.message));
+        } else {
+          this.handleSessionLost('Session expired. Please sign in again with Google.');
+        }
+      });
+    } else {
+      this.showLoginOverlay();
     }
 
     this.setupModals();
     this.render();
+  }
+
+  handleSessionLost(message = 'Session expired. Please sign in with Google.') {
+    this.isAuthenticated = false;
+    this.gdriveService.clearAuth();
+    const syncDot = document.getElementById('global-sync-dot');
+    const syncText = document.getElementById('global-sync-text');
+    if (syncDot) syncDot.className = 'sync-dot';
+    if (syncText) syncText.textContent = 'Signed Out';
+    this.showLoginOverlay(message);
+  }
+
+  matchLoggedInMember() {
+    const email = this.gdriveService.userEmail;
+    if (!email) return;
+    const members = this.store.getState().members || [];
+    const matched = members.find(m => (m.email || '').toLowerCase() === email.toLowerCase());
+    if (matched) {
+      this.selectedMember = matched.id;
+      const picker = document.getElementById('global-member-picker');
+      if (picker) picker.value = matched.id;
+    }
   }
 
   getClientId() {
@@ -804,6 +956,7 @@ class BudgetApp {
         // Auto-pull existing backup if present in Google Drive
         try {
           await this.gdriveService.pullFromDrive();
+          this.matchLoggedInMember();
           this.showToast('Welcome back! Cloud data loaded from Google Drive');
         } catch (pullErr) {
           console.info('No previous cloud backup found, starting fresh session:', pullErr.message);
@@ -834,6 +987,7 @@ class BudgetApp {
     this.isAuthenticated = true;
     const overlay = document.getElementById('login-screen-overlay');
     if (overlay) overlay.classList.add('hidden');
+    this.matchLoggedInMember();
     this.updateMemberPickerOptions();
     this.updateHeaderProfile();
     this.render();
@@ -914,6 +1068,9 @@ class BudgetApp {
       case 'loans':
         this.renderLoans();
         break;
+      case 'accounts':
+        this.renderAccounts();
+        break;
       case 'settings':
         this.renderSettings();
         break;
@@ -927,15 +1084,19 @@ class BudgetApp {
     const state = this.store.getState();
     let monthExpenses = (state.expenses || []).filter(e => e.month === this.selectedMonth);
     let monthInvestments = (state.investments || []).filter(i => i.month === this.selectedMonth);
-    let bills = (state.bills || []).filter(b => b.month === this.selectedMonth);
+    let monthIncomes = (state.incomes || []).filter(inc => inc.month === this.selectedMonth);
     let creditCards = state.creditCards || [];
 
     if (this.selectedMember && this.selectedMember !== 'ALL') {
       monthExpenses = monthExpenses.filter(e => e.memberId === this.selectedMember);
+      monthIncomes = monthIncomes.filter(inc => inc.memberId === this.selectedMember);
       creditCards = creditCards.filter(c => c.memberId === this.selectedMember);
     }
 
-    const monthlyIncome = state.monthlyBudgets?.[this.selectedMonth]?.income || state.profile.monthlyIncome || 0;
+    const recordedInflow = monthIncomes.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const configuredIncome = state.monthlyBudgets?.[this.selectedMonth]?.income || state.profile.monthlyIncome || 0;
+    const monthlyIncome = recordedInflow > 0 ? recordedInflow : configuredIncome;
+
     const budgetLimit = state.monthlyBudgets?.[this.selectedMonth]?.budgetLimit || state.profile.monthlyBudgetLimit || 0;
 
     const totalExpenses = monthExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -963,9 +1124,6 @@ class BudgetApp {
       };
     }).sort((a, b) => b.total - a.total);
 
-    const unpaidBills = bills.filter(b => !b.isPaid);
-    const unpaidBillsTotal = unpaidBills.reduce((sum, b) => sum + Number(b.amount || 0), 0);
-
     const memberName = (this.selectedMember && this.selectedMember !== 'ALL')
       ? (state.members || []).find(m => m.id === this.selectedMember)?.name || 'Member'
       : 'Family Overview';
@@ -976,9 +1134,12 @@ class BudgetApp {
           <h1 class="page-title">${memberName}</h1>
           <p class="page-subtitle">Monthly tracking for <strong>${formatMonthYear(this.selectedMonth)}</strong></p>
         </div>
-        <div style="display: flex; gap: 8px;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn btn-tonal" id="btn-add-income">
+            <span class="material-symbols-rounded">savings</span> + Add Income / Credit
+          </button>
           <button class="btn btn-tonal" id="btn-edit-month-budget">
-            <span class="material-symbols-rounded">tune</span> Set Monthly Targets
+            <span class="material-symbols-rounded">tune</span> Monthly Targets
           </button>
           <button class="btn btn-primary" id="btn-quick-add-expense">
             <span class="material-symbols-rounded">add</span> Add Expense
@@ -990,11 +1151,11 @@ class BudgetApp {
       <div class="kpi-grid">
         <div class="kpi-card kpi-blue">
           <div class="kpi-header">
-            <span class="kpi-label">Monthly Income</span>
+            <span class="kpi-label">Monthly Income Inflow</span>
             <div class="kpi-icon"><span class="material-symbols-rounded">account_balance_wallet</span></div>
           </div>
           <div class="kpi-value">${formatINR(monthlyIncome)}</div>
-          <div class="kpi-subtext">Estimated Inflow</div>
+          <div class="kpi-subtext">${monthIncomes.length > 0 ? `${monthIncomes.length} credit source(s)` : 'Estimated Inflow'}</div>
         </div>
 
         <div class="kpi-card kpi-red">
@@ -1058,6 +1219,55 @@ class BudgetApp {
             </div>
           </div>
 
+          <!-- Incoming Payments / Inflows Panel -->
+          <div class="card-panel">
+            <div class="card-panel-header">
+              <div>
+                <div class="card-panel-title">
+                  <span class="material-symbols-rounded" style="color: var(--color-inr-green)">paid</span>
+                  Incoming Credits & Inflows (${monthIncomes.length})
+                </div>
+                <div style="font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin-top: 2px;">
+                  Salary, Freelance, Dividends, Rent & Gifts received in ${formatMonthYear(this.selectedMonth)}
+                </div>
+              </div>
+              <button class="btn btn-tonal" id="btn-add-income-panel" style="font-size: 12px; padding: 6px 12px;">
+                <span class="material-symbols-rounded" style="font-size: 16px;">add</span> Add Income
+              </button>
+            </div>
+
+            ${monthIncomes.length === 0 ? `
+              <div style="padding: 16px; text-align: center; color: var(--md-sys-color-on-surface-variant); font-size: 13px; background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-corner-md);">
+                No individual credits added yet for this month. 
+                <button type="button" class="btn-link" id="btn-quick-add-income" style="color: var(--md-sys-color-primary); font-weight: 600; background: none; border: none; cursor: pointer; text-decoration: underline;">
+                  + Add Salary / Inflow
+                </button>
+              </div>
+            ` : `
+              <div style="display: flex; flex-direction: column; gap: 8px;">
+                ${monthIncomes.map(inc => `
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: var(--md-sys-color-surface-container-low); border-radius: var(--shape-corner-md);">
+                    <div>
+                      <div style="font-weight: 600; font-size: 14px; color: var(--md-sys-color-on-surface);">${inc.source}</div>
+                      <div style="font-size: 11px; color: var(--md-sys-color-on-surface-variant);">
+                        ${inc.type || 'Income'} • ${formatDateIN(inc.date)} ${inc.mode ? `• ${inc.mode}` : ''}
+                      </div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <span style="font-weight: 700; color: var(--color-inr-green); font-size: 15px;">+${formatINR(inc.amount)}</span>
+                      <button class="btn-icon btn-edit-income" data-id="${inc.id}" title="Edit Income">
+                        <span class="material-symbols-rounded" style="font-size: 16px;">edit</span>
+                      </button>
+                      <button class="btn-icon btn-delete-income" data-id="${inc.id}" title="Delete Income">
+                        <span class="material-symbols-rounded" style="font-size: 16px; color: var(--md-sys-color-error);">delete</span>
+                      </button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
           <!-- Category Breakdown -->
           <div class="card-panel">
             <div class="card-panel-header">
@@ -1095,39 +1305,6 @@ class BudgetApp {
         </div>
 
         <div>
-          <!-- Pending Bills Checklist -->
-          <div class="card-panel">
-            <div class="card-panel-header">
-              <div class="card-panel-title">
-                <span class="material-symbols-rounded" style="color: var(--color-inr-red)">event_upcoming</span>
-                Bills Due (${unpaidBills.length})
-              </div>
-              <span style="font-size: 13px; font-weight: 600; color: var(--color-inr-red);">${formatINR(unpaidBillsTotal)}</span>
-            </div>
-
-            ${unpaidBills.length === 0 ? `
-              <div style="text-align: center; padding: 20px; color: var(--color-inr-green); font-size: 14px; font-weight: 500;">
-                <span class="material-symbols-rounded" style="font-size: 32px; display: block; margin-bottom: 4px;">task_alt</span>
-                All bills paid for this month!
-              </div>
-            ` : `
-              <div>
-                ${unpaidBills.slice(0, 4).map(bill => `
-                  <div class="bill-item" style="padding: 10px 12px; margin-bottom: 8px;">
-                    <div class="bill-left">
-                      <input type="checkbox" class="bill-check dash-bill-check" data-id="${bill.id}">
-                      <div>
-                        <div style="font-weight: 600; font-size: 13px;">${bill.title}</div>
-                        <div style="font-size: 11px; color: var(--md-sys-color-on-surface-variant);">Due by ${bill.dueDate || 'End of month'}</div>
-                      </div>
-                    </div>
-                    <div style="font-weight: 700; font-size: 14px;">${formatINR(bill.amount)}</div>
-                  </div>
-                `).join('')}
-              </div>
-            `}
-          </div>
-
           <!-- Cards Summary -->
           <div class="card-panel">
             <div class="card-panel-header">
@@ -1159,13 +1336,25 @@ class BudgetApp {
     `;
 
     document.getElementById('btn-quick-add-expense')?.addEventListener('click', () => this.openExpenseModal());
+    document.getElementById('btn-add-income')?.addEventListener('click', () => this.openIncomeModal());
+    document.getElementById('btn-add-income-panel')?.addEventListener('click', () => this.openIncomeModal());
+    document.getElementById('btn-quick-add-income')?.addEventListener('click', () => this.openIncomeModal());
     document.getElementById('btn-edit-month-budget')?.addEventListener('click', () => this.openBudgetLimitModal());
-    this.contentContainer.querySelectorAll('.dash-bill-check').forEach(chk => {
-      chk.addEventListener('change', (e) => {
-        const id = e.target.dataset.id;
-        this.store.toggleBillPaid(id);
-        this.showToast('Bill status updated');
-        this.render();
+    
+    this.contentContainer.querySelectorAll('.btn-delete-income').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (confirm('Delete this income record?')) {
+          this.store.deleteIncome(btn.dataset.id);
+          this.showToast('Income record deleted');
+          this.render();
+        }
+      });
+    });
+
+    this.contentContainer.querySelectorAll('.btn-edit-income').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = (this.store.getState().incomes || []).find(i => i.id === btn.dataset.id);
+        if (item) this.openIncomeModal(item);
       });
     });
   }
@@ -1202,8 +1391,8 @@ class BudgetApp {
           </div>
           <div style="display: flex; gap: 8px;">
             <select id="expense-category-filter" class="form-select" style="width: auto; padding: 8px 12px;">
-              <option value="ALL">All Categories</option>
-              ${categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
+              <option value="ALL">All Categories (${categories.length})</option>
+              ${categories.map(c => `<option value="${c.id}">${c.emoji ? `${c.emoji} ` : ''}${c.name}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -1250,6 +1439,10 @@ class BudgetApp {
                       </td>
                       <td>
                         ${(() => {
+                          if (item.categoryId === 'insurance_payment' && item.cardId) {
+                            const policy = (state.insurance || []).find(p => p.id === item.cardId);
+                            return `<span class="chip chip-success" title="${policy ? policy.policyName : 'Insurance'}">🛡️ ${policy ? policy.policyName : 'Insurance Payment'}</span>`;
+                          }
                           if (item.categoryId === 'loan_emi_payment' && item.cardId) {
                             const loan = (state.loans || []).find(l => l.id === item.cardId);
                             return `<span class="chip chip-danger" title="${loan ? loan.name : 'Loan'}">🏦 ${loan ? loan.name : 'Loan EMI'}</span>`;
@@ -1626,6 +1819,24 @@ class BudgetApp {
                 </div>
 
                 ${policy.notes ? `<p style="font-size: 12px; color: var(--md-sys-color-on-surface-variant);">${policy.notes}</p>` : ''}
+                
+                ${(() => {
+                  const linkedExp = (state.expenses || []).filter(e => (e.categoryId === 'insurance_payment' || e.categoryId === 'insurance') && e.cardId === policy.id);
+                  if (linkedExp.length === 0) return '';
+                  return `
+                    <div style="margin-top: 10px; padding: 8px 10px; background: rgba(0, 137, 123, 0.08); border-radius: var(--shape-corner-sm); font-size: 11px;">
+                      <div style="font-weight: 600; color: #00796b; margin-bottom: 4px; display: flex; align-items: center; gap: 4px;">
+                        <span class="material-symbols-rounded" style="font-size: 14px;">check_circle</span> Premium Payments Recorded (${linkedExp.length})
+                      </div>
+                      ${linkedExp.slice(0, 3).map(le => `
+                        <div style="display: flex; justify-content: space-between; color: var(--md-sys-color-on-surface); margin-top: 2px;">
+                          <span>${formatDateIN(le.date)}</span>
+                          <strong>${formatINR(le.amount)}</strong>
+                        </div>
+                      `).join('')}
+                    </div>
+                  `;
+                })()}
               </div>
 
               <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; border-top: 1px solid var(--md-sys-color-surface-container); padding-top: 12px;">
@@ -1660,30 +1871,22 @@ class BudgetApp {
     });
   }
 
-  // --- 5. CARDS & BILLS VIEW ---
+  // --- 5. CREDIT CARDS VIEW ---
   renderCardsBills() {
     const state = this.store.getState();
     const cards = state.creditCards || [];
-    const bills = (state.bills || []).filter(b => b.month === this.selectedMonth);
 
     const totalLimit = cards.reduce((sum, c) => sum + Number(c.creditLimit || 0), 0);
     const totalOutstanding = cards.reduce((sum, c) => sum + Number(c.currentOutstanding || 0), 0);
     const overallUtil = totalLimit > 0 ? ((totalOutstanding / totalLimit) * 100).toFixed(1) : 0;
 
-    const totalBills = bills.reduce((sum, b) => sum + Number(b.amount || 0), 0);
-    const paidBills = bills.filter(b => b.isPaid).reduce((sum, b) => sum + Number(b.amount || 0), 0);
-    const pendingBills = totalBills - paidBills;
-
     this.contentContainer.innerHTML = `
       <div class="section-header">
         <div>
-          <h1 class="page-title">Credit Cards & Bills Hub</h1>
-          <p class="page-subtitle">Manage credit card statement dates, credit limits, 30% safety utilization, and monthly bills for ${formatMonthYear(this.selectedMonth)}</p>
+          <h1 class="page-title">Credit Cards & Wallets Hub</h1>
+          <p class="page-subtitle">Manage credit card statement dates, credit limits, and maintain safe CIBIL utilization (&lt; 30%)</p>
         </div>
-        <div style="display: flex; gap: 8px;">
-          <button class="btn btn-tonal" id="btn-add-bill-modal">
-            <span class="material-symbols-rounded">receipt</span> Add Monthly Bill
-          </button>
+        <div>
           <button class="btn btn-primary" id="btn-add-card-modal">
             <span class="material-symbols-rounded">credit_card</span> Add Credit Card
           </button>
@@ -1773,83 +1976,9 @@ class BudgetApp {
           </div>
         `}
       </div>
-
-      <!-- Monthly Bills Checklist -->
-      <div class="card-panel">
-        <div class="card-panel-header">
-          <div>
-            <div class="card-panel-title">
-              <span class="material-symbols-rounded" style="color: var(--color-inr-purple);">receipt_long</span>
-              Monthly Bills & Utilities Checklist
-            </div>
-            <div style="font-size: 13px; color: var(--md-sys-color-on-surface-variant); margin-top: 2px;">
-              Paid: <strong>${formatINR(paidBills)}</strong> • Pending: <strong style="color: var(--color-inr-red);">${formatINR(pendingBills)}</strong>
-            </div>
-          </div>
-          <button class="btn btn-outlined" id="btn-add-bill-modal-2">
-            <span class="material-symbols-rounded">add</span> Add Bill
-          </button>
-        </div>
-
-        ${bills.length === 0 ? `
-          <div class="empty-state">
-            <span class="material-symbols-rounded">checklist</span>
-            <div class="empty-title">No bills added for this month</div>
-            <p>Add your WiFi, Electricity, Mobile, OTT subscriptions and recurring payments.</p>
-          </div>
-        ` : `
-          <div>
-            ${bills.map(bill => `
-              <div class="bill-item ${bill.isPaid ? 'paid' : ''}">
-                <div class="bill-left">
-                  <input type="checkbox" class="bill-check main-bill-check" data-id="${bill.id}" ${bill.isPaid ? 'checked' : ''}>
-                  <div>
-                    <div style="font-weight: 600; font-size: 14px; text-decoration: ${bill.isPaid ? 'line-through' : 'none'};">
-                      ${bill.title}
-                    </div>
-                    <div style="font-size: 12px; color: var(--md-sys-color-on-surface-variant);">
-                      Category: ${bill.category || 'Utility'} • Due: <strong>${bill.dueDate || 'End of month'}</strong>
-                      ${bill.autoPay ? ' • <span class="chip chip-success" style="padding: 2px 6px; font-size: 10px;">AutoPay ON</span>' : ''}
-                    </div>
-                  </div>
-                </div>
-
-                <div style="display: flex; align-items: center; gap: 14px;">
-                  <div style="font-weight: 700; font-size: 16px; color: ${bill.isPaid ? 'var(--color-inr-green)' : 'var(--md-sys-color-on-surface)'};">
-                    ${formatINR(bill.amount)}
-                  </div>
-                  <button class="btn-icon btn-delete-bill" data-id="${bill.id}" title="Delete Bill">
-                    <span class="material-symbols-rounded" style="font-size: 18px; color: var(--md-sys-color-error);">delete</span>
-                  </button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        `}
-      </div>
     `;
 
     document.getElementById('btn-add-card-modal')?.addEventListener('click', () => this.openCreditCardModal());
-    document.getElementById('btn-add-bill-modal')?.addEventListener('click', () => this.openBillModal());
-    document.getElementById('btn-add-bill-modal-2')?.addEventListener('click', () => this.openBillModal());
-
-    this.contentContainer.querySelectorAll('.main-bill-check').forEach(chk => {
-      chk.addEventListener('change', (e) => {
-        this.store.toggleBillPaid(e.target.dataset.id);
-        this.showToast('Bill marked as ' + (e.target.checked ? 'PAID' : 'PENDING'));
-        this.render();
-      });
-    });
-
-    this.contentContainer.querySelectorAll('.btn-delete-bill').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (confirm('Delete this bill?')) {
-          this.store.deleteBill(btn.dataset.id);
-          this.showToast('Bill deleted');
-          this.render();
-        }
-      });
-    });
 
     this.contentContainer.querySelectorAll('.btn-delete-card').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1858,6 +1987,13 @@ class BudgetApp {
           this.showToast('Card deleted');
           this.render();
         }
+      });
+    });
+
+    this.contentContainer.querySelectorAll('.btn-edit-card').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const card = this.store.getState().creditCards.find(c => c.id === btn.dataset.id);
+        if (card) this.openCreditCardModal(card);
       });
     });
   }
@@ -2056,7 +2192,190 @@ class BudgetApp {
     });
   }
 
-  // --- 7. SETTINGS & SYNC VIEW ---
+  // --- 7. BANK ACCOUNTS VIEW ---
+  renderAccounts() {
+    const state = this.store.getState();
+    const members = state.members || [{ id: 'mem_1', name: 'Primary' }];
+    let accounts = state.accounts || [];
+
+    if (this.selectedMember !== 'ALL') {
+      accounts = accounts.filter(a => a.memberId === this.selectedMember);
+    }
+
+    const totalLiquidBalance = accounts.reduce((sum, a) => sum + Number(a.balance || 0), 0);
+    const savingsAccountsTotal = accounts.filter(a => (a.type || '').includes('Savings') || (a.type || '').includes('Salary')).reduce((sum, a) => sum + Number(a.balance || 0), 0);
+    const walletTotal = accounts.filter(a => (a.type || '').includes('Wallet') || (a.type || '').includes('Digital')).reduce((sum, a) => sum + Number(a.balance || 0), 0);
+
+    const allIncomes = state.incomes || [];
+
+    this.contentContainer.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h1 class="page-title">Family Bank Accounts & Wallets</h1>
+          <p class="page-subtitle">Track liquid savings, salary accounts, digital wallets & incoming credit history across all family members</p>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn btn-tonal" id="btn-add-income-from-accounts">
+            <span class="material-symbols-rounded">paid</span> + Add Credit / Inflow
+          </button>
+          <button class="btn btn-primary" id="btn-add-account-modal">
+            <span class="material-symbols-rounded">add</span> Add Bank Account
+          </button>
+        </div>
+      </div>
+
+      <!-- Accounts KPI Summary Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-blue">
+          <div class="kpi-header">
+            <span class="kpi-label">Total Liquid Cash Balance</span>
+            <div class="kpi-icon"><span class="material-symbols-rounded">account_balance_wallet</span></div>
+          </div>
+          <div class="kpi-value">${formatINR(totalLiquidBalance)}</div>
+          <div class="kpi-subtext">Across ${accounts.length} family account(s)</div>
+        </div>
+
+        <div class="kpi-card kpi-green">
+          <div class="kpi-header">
+            <span class="kpi-label">Savings & Salary Accounts</span>
+            <div class="kpi-icon"><span class="material-symbols-rounded">account_balance</span></div>
+          </div>
+          <div class="kpi-value">${formatINR(savingsAccountsTotal)}</div>
+          <div class="kpi-subtext">Core bank deposits</div>
+        </div>
+
+        <div class="kpi-card kpi-purple">
+          <div class="kpi-header">
+            <span class="kpi-label">Digital Wallets & PPI</span>
+            <div class="kpi-icon"><span class="material-symbols-rounded">wallet</span></div>
+          </div>
+          <div class="kpi-value">${formatINR(walletTotal)}</div>
+          <div class="kpi-subtext">Amazon Pay & Instant UPI balances</div>
+        </div>
+
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-header">
+            <span class="kpi-label">Credits Received (Total)</span>
+            <div class="kpi-icon"><span class="material-symbols-rounded">trending_up</span></div>
+          </div>
+          <div class="kpi-value">${formatINR(allIncomes.reduce((s, i) => s + Number(i.amount || 0), 0))}</div>
+          <div class="kpi-subtext">${allIncomes.length} credit transactions logged</div>
+        </div>
+      </div>
+
+      <!-- Bank Accounts Grid -->
+      <div class="card-panel-header" style="margin-top: 24px; margin-bottom: 12px;">
+        <div class="card-panel-title">
+          <span class="material-symbols-rounded" style="color: var(--md-sys-color-primary);">account_balance</span>
+          Active Family Bank Accounts (${accounts.length})
+        </div>
+      </div>
+
+      ${accounts.length === 0 ? `
+        <div class="empty-state">
+          <span class="material-symbols-rounded">account_balance_wallet</span>
+          <div class="empty-title">No bank accounts added yet</div>
+          <p>Add your HDFC, ICICI, SBI, Axis, or digital wallet accounts to track balances and direct salary/inflows seamlessly.</p>
+          <button class="btn btn-primary" id="btn-empty-add-account" style="margin-top: 12px;">
+            <span class="material-symbols-rounded">add</span> Add First Bank Account
+          </button>
+        </div>
+      ` : `
+        <div class="cards-grid">
+          ${accounts.map(acc => {
+            const member = members.find(m => m.id === acc.memberId);
+            const memberName = member ? member.name : 'Primary';
+            const linkedCredits = allIncomes.filter(i => i.accountId === acc.id);
+            const totalCreditsReceived = linkedCredits.reduce((s, i) => s + Number(i.amount || 0), 0);
+
+            return `
+              <div class="credit-card-ui ${acc.cardColor || 'gradient-hdfc'}" style="min-height: 220px;">
+                <div class="cc-header">
+                  <div>
+                    <div style="font-size: 13px; font-weight: 700; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.5px;">${acc.bank || 'Bank'}</div>
+                    <div class="cc-name">${acc.name}</div>
+                  </div>
+                  <span class="chip" style="background: rgba(255,255,255,0.22); color: #fff; font-size: 11px; border: none;">
+                    ${acc.type || 'Savings'}
+                  </span>
+                </div>
+
+                <div style="margin: 16px 0 12px 0;">
+                  <div style="font-size: 11px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.5px;">Available Bank Balance</div>
+                  <div style="font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -0.5px;">
+                    ${formatINR(acc.balance || 0)}
+                  </div>
+                </div>
+
+                <div style="font-family: 'Roboto Mono', monospace; font-size: 14px; letter-spacing: 2px; opacity: 0.9; margin-bottom: 12px;">
+                  •••• •••• •••• ${acc.last4 || '••••'}
+                </div>
+
+                <div style="font-size: 11px; opacity: 0.85; margin-bottom: 14px; display: flex; justify-content: space-between;">
+                  <span>👤 ${memberName}</span>
+                  ${acc.ifsc ? `<span>IFSC: ${acc.ifsc}</span>` : ''}
+                </div>
+
+                ${linkedCredits.length > 0 ? `
+                  <div style="background: rgba(0,0,0,0.2); border-radius: 6px; padding: 6px 10px; margin-bottom: 12px; font-size: 11px;">
+                    <span>📥 Total Credits Inflow: <strong>+${formatINR(totalCreditsReceived)}</strong> (${linkedCredits.length} payments)</span>
+                  </div>
+                ` : ''}
+
+                <div class="cc-footer" style="border-top: 1px solid rgba(255,255,255,0.15); padding-top: 10px;">
+                  <button class="btn btn-tonal btn-account-add-credit" data-id="${acc.id}" style="background: rgba(255,255,255,0.25); color: #fff; border: none; font-size: 11px; padding: 4px 10px;">
+                    <span class="material-symbols-rounded" style="font-size: 14px;">paid</span> + Receive Credit
+                  </button>
+                  <div style="display: flex; gap: 4px;">
+                    <button class="btn-icon btn-edit-account" data-id="${acc.id}" title="Edit Account" style="color: #fff;">
+                      <span class="material-symbols-rounded" style="font-size: 16px;">edit</span>
+                    </button>
+                    <button class="btn-icon btn-delete-account" data-id="${acc.id}" title="Delete Account" style="color: #ffcdd2;">
+                      <span class="material-symbols-rounded" style="font-size: 16px;">delete</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `}
+    `;
+
+    document.getElementById('btn-add-account-modal')?.addEventListener('click', () => this.openAccountModal());
+    document.getElementById('btn-empty-add-account')?.addEventListener('click', () => this.openAccountModal());
+    document.getElementById('btn-add-income-from-accounts')?.addEventListener('click', () => this.openIncomeModal());
+
+    this.contentContainer.querySelectorAll('.btn-account-add-credit').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const acc = (this.store.getState().accounts || []).find(a => a.id === btn.dataset.id);
+        this.openIncomeModal({
+          source: acc ? `${acc.bank} Credit` : 'Direct Credit',
+          accountId: btn.dataset.id,
+          memberId: acc?.memberId
+        });
+      });
+    });
+
+    this.contentContainer.querySelectorAll('.btn-edit-account').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const acc = (this.store.getState().accounts || []).find(a => a.id === btn.dataset.id);
+        if (acc) this.openAccountModal(acc);
+      });
+    });
+
+    this.contentContainer.querySelectorAll('.btn-delete-account').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (confirm('Delete this bank account? (Recorded income history remains intact)')) {
+          this.store.deleteAccount(btn.dataset.id);
+          this.showToast('Bank account deleted');
+          this.render();
+        }
+      });
+    });
+  }
+
+  // --- 8. SETTINGS & SYNC VIEW ---
   renderSettings() {
     const state = this.store.getState();
     const gdrive = state.gdrive;
@@ -2377,8 +2696,8 @@ class BudgetApp {
       const memberId = document.getElementById('modal-exp-member').value;
       const notes = document.getElementById('modal-exp-notes').value.trim();
 
-      // Only assign cardId if payment mode or category actually uses credit card / loan reference
-      const usesCardDropdown = (categoryId === 'cc_bill_payment' || categoryId === 'loan_emi_payment' || paymentMode === 'Credit Card' || paymentMode === 'Amazon Pay Wallet');
+      // Only assign cardId if payment mode or category actually uses credit card / loan / insurance reference
+      const usesCardDropdown = (categoryId === 'cc_bill_payment' || categoryId === 'loan_emi_payment' || categoryId === 'insurance_payment' || paymentMode === 'Credit Card' || paymentMode === 'Amazon Pay Wallet');
       const cardId = usesCardDropdown ? cardSelectValue : null;
 
       // 1. If category is credit card bill payment and a card is mapped, auto-update the credit card's available limit / dues
@@ -2420,27 +2739,81 @@ class BudgetApp {
     // Category change in expense modal (auto-show card/loan selector if CC or Loan Payment is selected)
     const expCatSelect = document.getElementById('modal-exp-category');
     expCatSelect?.addEventListener('change', () => {
-      if (expCatSelect.value === 'cc_bill_payment') {
-        this.toggleExpenseCardDropdown('Credit Card Bill Payment');
-      } else if (expCatSelect.value === 'loan_emi_payment') {
-        this.toggleExpenseCardDropdown('Loans & EMI Payment');
-      } else {
-        const currentMode = document.getElementById('modal-exp-mode').value;
-        this.toggleExpenseCardDropdown(currentMode);
-      }
+      this.toggleExpenseCardDropdown(expCatSelect.value);
     });
 
     // Payment mode change in expense modal
     const expModeSelect = document.getElementById('modal-exp-mode');
     expModeSelect?.addEventListener('change', () => {
       const currentCat = document.getElementById('modal-exp-category').value;
-      if (currentCat === 'cc_bill_payment') {
-        this.toggleExpenseCardDropdown('Credit Card Bill Payment');
-      } else if (currentCat === 'loan_emi_payment') {
-        this.toggleExpenseCardDropdown('Loans & EMI Payment');
+      if (currentCat === 'cc_bill_payment' || currentCat === 'loan_emi_payment' || currentCat === 'insurance_payment') {
+        this.toggleExpenseCardDropdown(currentCat);
       } else {
         this.toggleExpenseCardDropdown(expModeSelect.value);
       }
+    });
+
+    // Income Form
+    document.getElementById('form-income-modal')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('modal-inc-id').value;
+      const source = document.getElementById('modal-inc-source').value.trim();
+      const amount = Number(document.getElementById('modal-inc-amount').value);
+      const type = document.getElementById('modal-inc-type').value;
+      const monthInput = document.getElementById('modal-inc-month').value;
+      const date = document.getElementById('modal-inc-date').value || new Date().toISOString().slice(0, 10);
+      const month = monthInput || date.slice(0, 7) || this.selectedMonth;
+      const accountId = document.getElementById('modal-inc-account')?.value || null;
+      const memberId = document.getElementById('modal-inc-member').value;
+      const notes = document.getElementById('modal-inc-notes').value.trim();
+
+      // Find account name if linked
+      const matchedAccount = (this.store.getState().accounts || []).find(a => a.id === accountId);
+      const mode = matchedAccount ? `${matchedAccount.bank} (${matchedAccount.name})` : 'Direct Credit';
+
+      // Auto-update bank account balance on incoming payment
+      if (matchedAccount) {
+        const oldInc = id ? (this.store.getState().incomes || []).find(i => i.id === id) : null;
+        const oldAmt = oldInc ? Number(oldInc.amount || 0) : 0;
+        const delta = amount - oldAmt;
+        const newBalance = Number(matchedAccount.balance || 0) + delta;
+        this.store.updateAccount(matchedAccount.id, { balance: newBalance });
+      }
+
+      if (id) {
+        this.store.updateIncome(id, { source, amount, type, date, month, mode, accountId, memberId, notes });
+        this.showToast('Income record updated');
+      } else {
+        this.store.addIncome({ id: uid(), source, amount, type, date, month, mode, accountId, memberId, notes });
+        this.showToast('Income payment recorded & account updated');
+      }
+      document.getElementById('modal-income').classList.remove('show');
+      this.refreshCurrentView();
+    });
+
+    // Bank Account Form
+    document.getElementById('form-account-modal')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('modal-acc-id').value;
+      const bank = document.getElementById('modal-acc-bank').value.trim();
+      const type = document.getElementById('modal-acc-type').value;
+      const name = document.getElementById('modal-acc-name').value.trim();
+      const balance = Number(document.getElementById('modal-acc-balance').value) || 0;
+      const last4 = document.getElementById('modal-acc-number').value.trim();
+      const ifsc = document.getElementById('modal-acc-ifsc').value.trim();
+      const memberId = document.getElementById('modal-acc-member').value;
+      const cardColor = document.getElementById('modal-acc-color').value;
+      const notes = document.getElementById('modal-acc-notes').value.trim();
+
+      if (id) {
+        this.store.updateAccount(id, { bank, type, name, balance, last4, ifsc, memberId, cardColor, notes });
+        this.showToast('Bank account updated');
+      } else {
+        this.store.addAccount({ id: uid(), bank, type, name, balance, last4, ifsc, memberId, cardColor, notes });
+        this.showToast('Bank account added');
+      }
+      document.getElementById('modal-account').classList.remove('show');
+      this.refreshCurrentView();
     });
 
     // Investment Form
@@ -2542,28 +2915,6 @@ class BudgetApp {
       this.refreshCurrentView();
     });
 
-    // Bill Form
-    document.getElementById('form-bill-modal')?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const id = document.getElementById('modal-bill-id').value;
-      const title = document.getElementById('modal-bill-title').value.trim();
-      const category = document.getElementById('modal-bill-category').value.trim();
-      const amount = Number(document.getElementById('modal-bill-amount').value);
-      const dueDate = document.getElementById('modal-bill-duedate').value;
-      const autoPay = document.getElementById('modal-bill-autopay').checked;
-      const month = this.selectedMonth;
-
-      if (id) {
-        this.store.updateBill(id, { title, category, amount, dueDate, autoPay, month });
-        this.showToast('Bill updated');
-      } else {
-        this.store.addBill({ id: uid(), month, title, category, amount, dueDate, autoPay, isPaid: false });
-        this.showToast('Bill added');
-      }
-      document.getElementById('modal-bill').classList.remove('show');
-      this.refreshCurrentView();
-    });
-
     // Targets Form
     document.getElementById('form-budget-limit-modal')?.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2577,13 +2928,24 @@ class BudgetApp {
     });
   }
 
-  toggleExpenseCardDropdown(paymentMode, selectedCardId = null) {
+  toggleExpenseCardDropdown(categoryIdOrMode, selectedCardId = null) {
     const cardGroup = document.getElementById('form-group-exp-card');
     const cardLabel = document.getElementById('modal-exp-card-label');
     const cardSelect = document.getElementById('modal-exp-card');
     if (!cardGroup || !cardSelect) return;
 
-    if (paymentMode === 'Loans & EMI Payment' || paymentMode === 'loan_emi_payment') {
+    if (categoryIdOrMode === 'insurance_payment' || categoryIdOrMode === 'Insurance Payment') {
+      const policies = this.store.getState().insurance || [];
+      if (cardLabel) cardLabel.textContent = 'Select Linked Insurance Policy';
+      if (policies.length === 0) {
+        cardSelect.innerHTML = `<option value="">No insurance policies found (Add in Insurance tab)</option>`;
+      } else {
+        cardSelect.innerHTML = policies.map(p => {
+          return `<option value="${p.id}" ${selectedCardId === p.id ? 'selected' : ''}>🛡️ ${p.policyName} (${p.provider || 'Policy'}) • Premium: ${formatINR(p.premiumAmount || 0)}</option>`;
+        }).join('');
+      }
+      cardGroup.style.display = 'block';
+    } else if (categoryIdOrMode === 'Loan EMI' || categoryIdOrMode === 'loan_emi_payment' || categoryIdOrMode === 'Loans & EMI Payment') {
       const loans = this.store.getState().loans || [];
       if (cardLabel) cardLabel.textContent = 'Select Linked Loan to Auto-Reduce Outstanding';
       if (loans.length === 0) {
@@ -2595,11 +2957,11 @@ class BudgetApp {
         }).join('');
       }
       cardGroup.style.display = 'block';
-    } else if (paymentMode === 'Credit Card' || paymentMode === 'Amazon Pay Wallet' || paymentMode === 'Credit Card Bill Payment') {
+    } else if (categoryIdOrMode === 'cc_bill_payment' || categoryIdOrMode === 'CC Bill Pay' || categoryIdOrMode === 'Credit Card' || categoryIdOrMode === 'Amazon Pay Wallet') {
       const cards = this.store.getState().creditCards || [];
       if (cardLabel) {
-        cardLabel.textContent = paymentMode === 'Credit Card Bill Payment' 
-          ? 'Select Credit Card Being Paid / Settled' 
+        cardLabel.textContent = (categoryIdOrMode === 'cc_bill_payment' || categoryIdOrMode === 'CC Bill Pay') 
+          ? 'Select Saved Credit Card Being Paid / Settled' 
           : 'Select Saved Credit Card / Wallet';
       }
 
@@ -2624,7 +2986,7 @@ class BudgetApp {
     const modal = document.getElementById('modal-expense');
     const categories = this.store.getState().categories.expenses;
     const catSelect = document.getElementById('modal-exp-category');
-    catSelect.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+    catSelect.innerHTML = categories.map(c => `<option value="${c.id}">${c.emoji ? `${c.emoji} ` : ''}${c.name}</option>`).join('');
 
     const members = this.store.getState().members || [{ id: 'mem_1', name: 'Primary' }];
     const memberSelect = document.getElementById('modal-exp-member');
@@ -2643,10 +3005,8 @@ class BudgetApp {
       const mode = item.paymentMode || 'UPI';
       document.getElementById('modal-exp-mode').value = mode;
       
-      if (item.categoryId === 'cc_bill_payment') {
-        this.toggleExpenseCardDropdown('Credit Card Bill Payment', item.cardId);
-      } else if (item.categoryId === 'loan_emi_payment') {
-        this.toggleExpenseCardDropdown('Loans & EMI Payment', item.cardId);
+      if (item.categoryId === 'cc_bill_payment' || item.categoryId === 'loan_emi_payment' || item.categoryId === 'insurance_payment') {
+        this.toggleExpenseCardDropdown(item.categoryId, item.cardId);
       } else {
         this.toggleExpenseCardDropdown(mode, item.cardId);
       }
@@ -2658,12 +3018,91 @@ class BudgetApp {
       document.getElementById('modal-exp-id').value = '';
       document.getElementById('modal-exp-title').value = '';
       document.getElementById('modal-exp-amount').value = '';
-      document.getElementById('modal-exp-category').value = 'rent';
+      document.getElementById('modal-exp-category').value = 'house_rent';
       document.getElementById('modal-exp-month').value = this.selectedMonth;
       document.getElementById('modal-exp-date').value = new Date().toISOString().slice(0, 10);
       document.getElementById('modal-exp-mode').value = 'UPI';
       this.toggleExpenseCardDropdown('UPI');
       document.getElementById('modal-exp-notes').value = '';
+    }
+    modal.classList.add('show');
+  }
+
+  openIncomeModal(item = null) {
+    const modal = document.getElementById('modal-income');
+    const members = this.store.getState().members || [{ id: 'mem_1', name: 'Primary' }];
+    const memberSelect = document.getElementById('modal-inc-member');
+    if (memberSelect) {
+      memberSelect.innerHTML = members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+    }
+
+    const accounts = this.store.getState().accounts || [];
+    const accSelect = document.getElementById('modal-inc-account');
+    if (accSelect) {
+      if (accounts.length === 0) {
+        accSelect.innerHTML = `<option value="">Direct Credit / No Bank Linked</option>`;
+      } else {
+        accSelect.innerHTML = `<option value="">Direct Credit / Other</option>` +
+          accounts.map(a => `<option value="${a.id}">🏦 ${a.bank} - ${a.name} (${a.last4 ? `••${a.last4}` : a.type}) • Bal: ${formatINR(a.balance || 0)}</option>`).join('');
+      }
+    }
+
+    if (item) {
+      document.getElementById('modal-inc-modal-title').textContent = 'Edit Income / Credit Record';
+      document.getElementById('modal-inc-id').value = item.id;
+      document.getElementById('modal-inc-source').value = item.source;
+      document.getElementById('modal-inc-amount').value = item.amount;
+      document.getElementById('modal-inc-type').value = item.type || 'Salary';
+      document.getElementById('modal-inc-month').value = item.month || item.date?.slice(0, 7) || this.selectedMonth;
+      document.getElementById('modal-inc-date').value = item.date || new Date().toISOString().slice(0, 10);
+      if (accSelect && item.accountId) accSelect.value = item.accountId;
+      if (memberSelect && item.memberId) memberSelect.value = item.memberId;
+      document.getElementById('modal-inc-notes').value = item.notes || '';
+    } else {
+      document.getElementById('modal-inc-modal-title').textContent = 'Add Incoming Payment / Income';
+      document.getElementById('modal-inc-id').value = '';
+      document.getElementById('modal-inc-source').value = '';
+      document.getElementById('modal-inc-amount').value = '';
+      document.getElementById('modal-inc-type').value = 'Salary';
+      document.getElementById('modal-inc-month').value = this.selectedMonth;
+      document.getElementById('modal-inc-date').value = new Date().toISOString().slice(0, 10);
+      if (accSelect) accSelect.value = accounts.length > 0 ? accounts[0].id : '';
+      document.getElementById('modal-inc-notes').value = '';
+    }
+    modal.classList.add('show');
+  }
+
+  openAccountModal(item = null) {
+    const modal = document.getElementById('modal-account');
+    const members = this.store.getState().members || [{ id: 'mem_1', name: 'Primary' }];
+    const memberSelect = document.getElementById('modal-acc-member');
+    if (memberSelect) {
+      memberSelect.innerHTML = members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+    }
+
+    if (item) {
+      document.getElementById('modal-acc-modal-title').textContent = 'Edit Family Bank Account';
+      document.getElementById('modal-acc-id').value = item.id;
+      document.getElementById('modal-acc-bank').value = item.bank || '';
+      document.getElementById('modal-acc-type').value = item.type || 'Savings Account';
+      document.getElementById('modal-acc-name').value = item.name || '';
+      document.getElementById('modal-acc-balance').value = item.balance !== undefined ? item.balance : '';
+      document.getElementById('modal-acc-number').value = item.last4 || '';
+      document.getElementById('modal-acc-ifsc').value = item.ifsc || '';
+      document.getElementById('modal-acc-color').value = item.cardColor || 'gradient-hdfc';
+      if (memberSelect && item.memberId) memberSelect.value = item.memberId;
+      document.getElementById('modal-acc-notes').value = item.notes || '';
+    } else {
+      document.getElementById('modal-acc-modal-title').textContent = 'Add Family Bank Account';
+      document.getElementById('modal-acc-id').value = '';
+      document.getElementById('modal-acc-bank').value = '';
+      document.getElementById('modal-acc-type').value = 'Savings Account';
+      document.getElementById('modal-acc-name').value = '';
+      document.getElementById('modal-acc-balance').value = '';
+      document.getElementById('modal-acc-number').value = '';
+      document.getElementById('modal-acc-ifsc').value = '';
+      document.getElementById('modal-acc-color').value = 'gradient-hdfc';
+      document.getElementById('modal-acc-notes').value = '';
     }
     modal.classList.add('show');
   }
@@ -2795,28 +3234,6 @@ class BudgetApp {
       document.getElementById('modal-card-available').value = '500000';
       document.getElementById('modal-card-statement-date').value = '20';
       document.getElementById('modal-card-color').value = 'gradient-amazon';
-    }
-    modal.classList.add('show');
-  }
-
-  openBillModal(item = null) {
-    const modal = document.getElementById('modal-bill');
-    if (item) {
-      document.getElementById('modal-bill-modal-title').textContent = 'Edit Monthly Bill';
-      document.getElementById('modal-bill-id').value = item.id;
-      document.getElementById('modal-bill-title').value = item.title;
-      document.getElementById('modal-bill-category').value = item.category || 'Broadband';
-      document.getElementById('modal-bill-amount').value = item.amount;
-      document.getElementById('modal-bill-duedate').value = item.dueDate || '';
-      document.getElementById('modal-bill-autopay').checked = !!item.autoPay;
-    } else {
-      document.getElementById('modal-bill-modal-title').textContent = 'Add Monthly Recurring Bill';
-      document.getElementById('modal-bill-id').value = '';
-      document.getElementById('modal-bill-title').value = '';
-      document.getElementById('modal-bill-category').value = 'Electricity / WiFi / OTT';
-      document.getElementById('modal-bill-amount').value = '';
-      document.getElementById('modal-bill-duedate').value = '';
-      document.getElementById('modal-bill-autopay').checked = false;
     }
     modal.classList.add('show');
   }
