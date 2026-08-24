@@ -1028,7 +1028,18 @@ class BudgetApp {
                       <td>
                         ${mem ? `<span class="chip chip-neutral" style="font-size: 11px;">👤 ${mem.name}</span>` : '<span style="color: var(--md-sys-color-outline);">-</span>'}
                       </td>
-                      <td><span class="chip ${item.paymentMode === 'Amazon Pay Wallet' ? 'chip-warning' : 'chip-neutral'}">${item.paymentMode || 'UPI'}</span></td>
+                      <td>
+                        ${(() => {
+                          if (item.cardId) {
+                            const card = (state.creditCards || []).find(c => c.id === item.cardId);
+                            if (card) {
+                              const isAmazon = (card.bank || '').toLowerCase().includes('amazon') || (card.cardName || '').toLowerCase().includes('amazon') || card.cardColor === 'gradient-amazon';
+                              return `<span class="chip ${isAmazon ? 'chip-warning' : 'chip-neutral'}" title="${card.bank} ${card.cardName}">💳 ${card.cardName || card.bank} (${card.last4 ? `••${card.last4}` : 'Card'})</span>`;
+                            }
+                          }
+                          return `<span class="chip ${item.paymentMode === 'Amazon Pay Wallet' ? 'chip-warning' : 'chip-neutral'}">${item.paymentMode || 'UPI'}</span>`;
+                        })()}
+                      </td>
                       <td style="color: var(--md-sys-color-on-surface-variant); font-size: 13px;">${item.notes || '-'}</td>
                       <td style="text-align: right; font-weight: 700; font-size: 15px;">${formatINR(item.amount)}</td>
                       <td style="text-align: center; white-space: nowrap;">
@@ -1873,19 +1884,26 @@ class BudgetApp {
       const categoryId = document.getElementById('modal-exp-category').value;
       const date = document.getElementById('modal-exp-date').value || new Date().toISOString().slice(0, 10);
       const paymentMode = document.getElementById('modal-exp-mode').value;
+      const cardId = document.getElementById('modal-exp-card')?.value || null;
       const memberId = document.getElementById('modal-exp-member').value;
       const notes = document.getElementById('modal-exp-notes').value.trim();
       const month = date.slice(0, 7);
 
       if (id) {
-        this.store.updateExpense(id, { title, amount, categoryId, date, paymentMode, memberId, notes, month });
+        this.store.updateExpense(id, { title, amount, categoryId, date, paymentMode, cardId, memberId, notes, month });
         this.showToast('Expense updated');
       } else {
-        this.store.addExpense({ id: uid(), month, date, title, categoryId, amount, paymentMode, memberId, notes });
+        this.store.addExpense({ id: uid(), month, date, title, categoryId, amount, paymentMode, cardId, memberId, notes });
         this.showToast('Expense added');
       }
       document.getElementById('modal-expense').classList.remove('show');
       this.refreshCurrentView();
+    });
+
+    // Payment mode change in expense modal
+    const expModeSelect = document.getElementById('modal-exp-mode');
+    expModeSelect?.addEventListener('change', () => {
+      this.toggleExpenseCardDropdown(expModeSelect.value);
     });
 
     // Investment Form
@@ -1995,6 +2013,29 @@ class BudgetApp {
     });
   }
 
+  toggleExpenseCardDropdown(paymentMode, selectedCardId = null) {
+    const cardGroup = document.getElementById('form-group-exp-card');
+    const cardSelect = document.getElementById('modal-exp-card');
+    if (!cardGroup || !cardSelect) return;
+
+    if (paymentMode === 'Credit Card' || paymentMode === 'Amazon Pay Wallet') {
+      const cards = this.store.getState().creditCards || [];
+      if (cards.length === 0) {
+        cardSelect.innerHTML = `<option value="">No saved cards/wallets found (Add in Cards tab)</option>`;
+      } else {
+        // Filter or rank cards matching mode if Amazon Pay Wallet vs Credit Card
+        cardSelect.innerHTML = cards.map(c => {
+          const isAmazon = (c.bank || '').toLowerCase().includes('amazon') || (c.cardName || '').toLowerCase().includes('amazon') || c.cardColor === 'gradient-amazon';
+          const badge = isAmazon ? '💳 Amazon Pay' : '💳 Credit Card';
+          return `<option value="${c.id}" ${selectedCardId === c.id ? 'selected' : ''}>${badge}: ${c.bank} - ${c.cardName} (${c.last4 ? `••${c.last4}` : 'Saved'})</option>`;
+        }).join('');
+      }
+      cardGroup.style.display = 'block';
+    } else {
+      cardGroup.style.display = 'none';
+    }
+  }
+
   openExpenseModal(item = null) {
     const modal = document.getElementById('modal-expense');
     const categories = this.store.getState().categories.expenses;
@@ -2014,7 +2055,9 @@ class BudgetApp {
       document.getElementById('modal-exp-amount').value = item.amount;
       document.getElementById('modal-exp-category').value = item.categoryId;
       document.getElementById('modal-exp-date').value = item.date;
-      document.getElementById('modal-exp-mode').value = item.paymentMode || 'UPI';
+      const mode = item.paymentMode || 'UPI';
+      document.getElementById('modal-exp-mode').value = mode;
+      this.toggleExpenseCardDropdown(mode, item.cardId);
       if (memberSelect && item.memberId) memberSelect.value = item.memberId;
       document.getElementById('modal-exp-notes').value = item.notes || '';
     } else {
@@ -2024,6 +2067,7 @@ class BudgetApp {
       document.getElementById('modal-exp-amount').value = '';
       document.getElementById('modal-exp-date').value = new Date().toISOString().slice(0, 10);
       document.getElementById('modal-exp-mode').value = 'UPI';
+      this.toggleExpenseCardDropdown('UPI');
       document.getElementById('modal-exp-notes').value = '';
     }
     modal.classList.add('show');
