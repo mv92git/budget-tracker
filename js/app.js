@@ -77,6 +77,7 @@ const DEFAULT_CATEGORIES = {
     { id: 'health_medical', name: 'Medicines & Doctor', icon: 'medical_services', color: '#e52592' },
     { id: 'education', name: 'School / Kids Fees', icon: 'school', color: '#00796b' },
     { id: 'cc_bill_payment', name: 'Credit Card Bill Payment', icon: 'credit_card', color: '#1a73e8' },
+    { id: 'loan_emi_payment', name: 'Loans & EMI Payment', icon: 'account_balance', color: '#d93025' },
     { id: 'misc', name: 'Miscellaneous', icon: 'category', color: '#5f6368' }
   ],
   investments: [
@@ -105,7 +106,7 @@ const AUTH_USER_STORAGE_KEY = 'm3_budget_gdrive_user_v1';
 const getInitialData = () => {
   const savedClientId = (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || DEFAULT_GOOGLE_CLIENT_ID;
   return {
-    version: 4,
+    version: 5,
     lastUpdated: new Date().toISOString(),
     profile: {
       name: 'Family Primary',
@@ -129,6 +130,7 @@ const getInitialData = () => {
     investments: [],
     insurance: [],
     creditCards: [],
+    loans: [],
     bills: []
   };
 };
@@ -249,6 +251,27 @@ class Store {
 
   deleteCreditCard(id) {
     this.data.creditCards = this.data.creditCards.filter(c => c.id !== id);
+    this.save();
+  }
+
+  addLoan(loan) {
+    if (!this.data.loans) this.data.loans = [];
+    this.data.loans.push(loan);
+    this.save();
+  }
+
+  updateLoan(id, updated) {
+    if (!this.data.loans) this.data.loans = [];
+    const idx = this.data.loans.findIndex(l => l.id === id);
+    if (idx !== -1) {
+      this.data.loans[idx] = { ...this.data.loans[idx], ...updated };
+      this.save();
+    }
+  }
+
+  deleteLoan(id) {
+    if (!this.data.loans) this.data.loans = [];
+    this.data.loans = this.data.loans.filter(l => l.id !== id);
     this.save();
   }
 
@@ -892,6 +915,9 @@ class BudgetApp {
       case 'cards-bills':
         this.renderCardsBills();
         break;
+      case 'loans':
+        this.renderLoans();
+        break;
       case 'settings':
         this.renderSettings();
         break;
@@ -1228,7 +1254,11 @@ class BudgetApp {
                       </td>
                       <td>
                         ${(() => {
-                          if (item.cardId) {
+                          if (item.categoryId === 'loan_emi_payment' && item.cardId) {
+                            const loan = (state.loans || []).find(l => l.id === item.cardId);
+                            return `<span class="chip chip-danger" title="${loan ? loan.name : 'Loan'}">🏦 ${loan ? loan.name : 'Loan EMI'}</span>`;
+                          }
+                          if ((item.paymentMode === 'Credit Card' || item.paymentMode === 'Amazon Pay Wallet' || item.categoryId === 'cc_bill_payment') && item.cardId) {
                             const card = (state.creditCards || []).find(c => c.id === item.cardId);
                             if (card) {
                               const isAmazon = (card.bank || '').toLowerCase().includes('amazon') || (card.cardName || '').toLowerCase().includes('amazon') || card.cardColor === 'gradient-amazon';
@@ -1835,15 +1865,201 @@ class BudgetApp {
       });
     });
 
-    this.contentContainer.querySelectorAll('.btn-edit-card').forEach(btn => {
+  // --- 6. LOANS & EMI HUB ---
+  renderLoans() {
+    const state = this.store.getState();
+    const loans = state.loans || [];
+    const members = state.members || [];
+
+    const totalSanctioned = loans.reduce((sum, l) => sum + Number(l.principalAmount || 0), 0);
+    const totalOutstanding = loans.reduce((sum, l) => sum + Number(l.currentOutstanding || 0), 0);
+    const totalMonthlyEMI = loans.reduce((sum, l) => sum + Number(l.emiAmount || 0), 0);
+    const totalRepaid = Math.max(0, totalSanctioned - totalOutstanding);
+    const repaidPct = totalSanctioned > 0 ? ((totalRepaid / totalSanctioned) * 100).toFixed(1) : 0;
+
+    this.contentContainer.innerHTML = `
+      <div class="section-header">
+        <div>
+          <h1 class="page-title">Loans & Debt Tracker</h1>
+          <p class="page-subtitle">Track Home, Auto, Education, and Personal Loans, set individual outstanding balances, and auto-reduce on EMI payment</p>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-primary" id="btn-add-loan-modal">
+            <span class="material-symbols-rounded">add</span> Add Loan Record
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-red">
+          <div class="kpi-header">
+            <span class="kpi-label">Total Outstanding Debt</span>
+            <div class="kpi-icon"><span class="material-symbols-rounded">account_balance</span></div>
+          </div>
+          <div class="kpi-value">${formatINR(totalOutstanding)}</div>
+          <div class="kpi-subtext">${formatINR(totalOutstanding, true)} remaining principal</div>
+        </div>
+
+        <div class="kpi-card kpi-amber">
+          <div class="kpi-header">
+            <span class="kpi-label">Monthly EMI Commitment</span>
+            <div class="kpi-icon"><span class="material-symbols-rounded">payments</span></div>
+          </div>
+          <div class="kpi-value">${formatINR(totalMonthlyEMI)}</div>
+          <div class="kpi-subtext">Total monthly EMI outflow</div>
+        </div>
+
+        <div class="kpi-card kpi-green">
+          <div class="kpi-header">
+            <span class="kpi-label">Principal Repaid (${repaidPct}%)</span>
+            <div class="kpi-icon"><span class="material-symbols-rounded">check_circle</span></div>
+          </div>
+          <div class="kpi-value">${formatINR(totalRepaid)}</div>
+          <div class="kpi-subtext">of ${formatINR(totalSanctioned, true)} total borrowed</div>
+        </div>
+      </div>
+
+      <!-- Loan Repayment Progress Meter -->
+      <div class="card-panel" style="padding: 18px 24px; margin-bottom: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <span style="font-size: 13px; font-weight: 600; color: var(--md-sys-color-on-surface-variant); text-transform: uppercase;">
+              Total Debt Payoff Progress
+            </span>
+            <div style="font-size: 20px; font-weight: 700; color: var(--md-sys-color-on-surface);">
+              ${formatINR(totalRepaid)} Repaid / ${formatINR(totalSanctioned, true)} Total Sanctioned
+            </div>
+          </div>
+          <span class="chip chip-success" style="font-size: 13px; padding: 6px 14px;">
+            ${repaidPct}% Cleared
+          </span>
+        </div>
+        <div class="progress-track" style="height: 12px;">
+          <div class="progress-fill safe" style="width: ${Math.min(100, repaidPct)}%;"></div>
+        </div>
+      </div>
+
+      <!-- Loans Cards Grid -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px;">
+        ${loans.length === 0 ? `
+          <div class="card-panel" style="grid-column: 1 / -1;">
+            <div class="empty-state">
+              <span class="material-symbols-rounded">account_balance</span>
+              <div class="empty-title">No loans or debts recorded</div>
+              <p>Add your Home loan, Car loan, Education loan, or Personal debt to track outstanding principal.</p>
+            </div>
+          </div>
+        ` : loans.map(loan => {
+          const principal = Number(loan.principalAmount || 0);
+          const outstanding = Number(loan.currentOutstanding !== undefined ? loan.currentOutstanding : principal);
+          const repaid = Math.max(0, principal - outstanding);
+          const pct = principal > 0 ? ((repaid / principal) * 100).toFixed(1) : 0;
+          const mem = members.find(m => m.id === loan.memberId);
+
+          return `
+            <div class="card-panel" style="display: flex; flex-direction: column; justify-content: space-between; margin-bottom: 0;">
+              <div>
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+                  <span class="chip" style="background-color: rgba(217, 48, 37, 0.1); color: var(--color-inr-red); font-weight: 600;">
+                    <span class="material-symbols-rounded" style="font-size: 14px;">account_balance</span>
+                    ${loan.loanType || 'Loan'}
+                  </span>
+                  ${mem ? `<span class="chip chip-neutral" style="font-size: 11px;">👤 ${mem.name}</span>` : ''}
+                </div>
+
+                <h3 style="font-size: 18px; font-weight: 700; color: var(--md-sys-color-on-surface); margin-bottom: 2px;">
+                  ${loan.name}
+                </h3>
+                <div style="font-size: 13px; color: var(--md-sys-color-on-surface-variant); margin-bottom: 16px;">
+                  Lender: <strong>${loan.lender || 'Bank'}</strong> ${loan.interestRate ? `• ${loan.interestRate}% p.a.` : ''}
+                </div>
+
+                <div style="background: var(--md-sys-color-surface-container-low); padding: 14px; border-radius: var(--shape-corner-md); margin-bottom: 14px;">
+                  <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
+                    <span style="color: var(--md-sys-color-on-surface-variant);">Current Outstanding:</span>
+                    <strong style="color: var(--color-inr-red); font-size: 16px;">${formatINR(outstanding)}</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px;">
+                    <span style="color: var(--md-sys-color-on-surface-variant);">Sanction Amount:</span>
+                    <strong style="color: var(--md-sys-color-on-surface);">${formatINR(principal, true)}</strong>
+                  </div>
+                  <div style="display: flex; justify-content: space-between; font-size: 13px;">
+                    <span style="color: var(--md-sys-color-on-surface-variant);">Monthly EMI:</span>
+                    <strong style="color: var(--color-inr-amber);">${formatINR(loan.emiAmount || 0)} ${loan.emiDate ? `(Due ${loan.emiDate}th)` : ''}</strong>
+                  </div>
+
+                  <div style="margin-top: 12px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--md-sys-color-on-surface-variant); margin-bottom: 4px;">
+                      <span>${pct}% Repaid</span>
+                      <span>${formatINR(repaid)} paid off</span>
+                    </div>
+                    <div class="progress-track" style="height: 6px;">
+                      <div class="progress-fill safe" style="width: ${Math.min(100, pct)}%;"></div>
+                    </div>
+                  </div>
+                </div>
+
+                ${loan.notes ? `<p style="font-size: 12px; color: var(--md-sys-color-on-surface-variant);">${loan.notes}</p>` : ''}
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; border-top: 1px solid var(--md-sys-color-surface-container); padding-top: 12px;">
+                <button class="btn btn-tonal btn-record-emi" data-id="${loan.id}" style="font-size: 12px; padding: 6px 12px;">
+                  <span class="material-symbols-rounded" style="font-size: 16px;">payments</span> Pay EMI / Prepay
+                </button>
+                <div style="display: flex; gap: 6px;">
+                  <button class="btn-icon btn-edit-loan" data-id="${loan.id}" title="Edit Loan">
+                    <span class="material-symbols-rounded" style="font-size: 18px;">edit</span>
+                  </button>
+                  <button class="btn-icon btn-delete-loan" data-id="${loan.id}" title="Delete Loan">
+                    <span class="material-symbols-rounded" style="font-size: 18px; color: var(--md-sys-color-error);">delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    document.getElementById('btn-add-loan-modal')?.addEventListener('click', () => this.openLoanModal());
+
+    this.contentContainer.querySelectorAll('.btn-record-emi').forEach(btn => {
       btn.addEventListener('click', () => {
-        const card = this.store.getState().creditCards.find(c => c.id === btn.dataset.id);
-        if (card) this.openCreditCardModal(card);
+        const loan = this.store.getState().loans.find(l => l.id === btn.dataset.id);
+        if (loan) {
+          // Open Expense modal prefilled for Loan EMI Payment
+          this.openExpenseModal({
+            title: `${loan.name} EMI Payment`,
+            amount: loan.emiAmount || '',
+            categoryId: 'loan_emi_payment',
+            cardId: loan.id, // map loan id to cardId/reference
+            paymentMode: 'NetBanking',
+            notes: `EMI for ${loan.name} (${loan.lender || 'Bank'})`
+          });
+        }
+      });
+    });
+
+    this.contentContainer.querySelectorAll('.btn-delete-loan').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (confirm('Delete this loan record?')) {
+          this.store.deleteLoan(btn.dataset.id);
+          this.showToast('Loan record deleted');
+          this.render();
+        }
+      });
+    });
+
+    this.contentContainer.querySelectorAll('.btn-edit-loan').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const loan = this.store.getState().loans.find(l => l.id === btn.dataset.id);
+        if (loan) this.openLoanModal(loan);
       });
     });
   }
 
-  // --- 6. SETTINGS & SYNC VIEW ---
+  // --- 7. SETTINGS & SYNC VIEW ---
   renderSettings() {
     const state = this.store.getState();
     const gdrive = state.gdrive;
@@ -2160,11 +2376,15 @@ class BudgetApp {
       const date = document.getElementById('modal-exp-date').value || new Date().toISOString().slice(0, 10);
       const month = monthInput || date.slice(0, 7) || this.selectedMonth;
       const paymentMode = document.getElementById('modal-exp-mode').value;
-      const cardId = document.getElementById('modal-exp-card')?.value || null;
+      const cardSelectValue = document.getElementById('modal-exp-card')?.value || null;
       const memberId = document.getElementById('modal-exp-member').value;
       const notes = document.getElementById('modal-exp-notes').value.trim();
 
-      // If category is credit card bill payment and a card is mapped, auto-update the credit card's available limit / dues
+      // Only assign cardId if payment mode or category actually uses credit card / loan reference
+      const usesCardDropdown = (categoryId === 'cc_bill_payment' || categoryId === 'loan_emi_payment' || paymentMode === 'Credit Card' || paymentMode === 'Amazon Pay Wallet');
+      const cardId = usesCardDropdown ? cardSelectValue : null;
+
+      // 1. If category is credit card bill payment and a card is mapped, auto-update the credit card's available limit / dues
       if (categoryId === 'cc_bill_payment' && cardId) {
         const card = this.store.getState().creditCards.find(c => c.id === cardId);
         if (card) {
@@ -2172,6 +2392,18 @@ class BudgetApp {
           const newOutstanding = Math.max(0, Number(card.creditLimit || 0) - newAvail);
           this.store.updateCreditCard(cardId, {
             availableLimit: newAvail,
+            currentOutstanding: newOutstanding
+          });
+        }
+      }
+
+      // 2. If category is loan EMI payment and a loan is mapped, auto-reduce that loan's outstanding balance
+      if (categoryId === 'loan_emi_payment' && cardId) {
+        const loan = (this.store.getState().loans || []).find(l => l.id === cardId);
+        if (loan) {
+          const currentOut = Number(loan.currentOutstanding !== undefined ? loan.currentOutstanding : (loan.principalAmount || 0));
+          const newOutstanding = Math.max(0, currentOut - amount);
+          this.store.updateLoan(cardId, {
             currentOutstanding: newOutstanding
           });
         }
@@ -2188,11 +2420,13 @@ class BudgetApp {
       this.refreshCurrentView();
     });
 
-    // Category change in expense modal (auto-show card selector if Credit Card Bill Payment is selected)
+    // Category change in expense modal (auto-show card/loan selector if CC or Loan Payment is selected)
     const expCatSelect = document.getElementById('modal-exp-category');
     expCatSelect?.addEventListener('change', () => {
       if (expCatSelect.value === 'cc_bill_payment') {
         this.toggleExpenseCardDropdown('Credit Card Bill Payment');
+      } else if (expCatSelect.value === 'loan_emi_payment') {
+        this.toggleExpenseCardDropdown('Loans & EMI Payment');
       } else {
         const currentMode = document.getElementById('modal-exp-mode').value;
         this.toggleExpenseCardDropdown(currentMode);
@@ -2205,6 +2439,8 @@ class BudgetApp {
       const currentCat = document.getElementById('modal-exp-category').value;
       if (currentCat === 'cc_bill_payment') {
         this.toggleExpenseCardDropdown('Credit Card Bill Payment');
+      } else if (currentCat === 'loan_emi_payment') {
+        this.toggleExpenseCardDropdown('Loans & EMI Payment');
       } else {
         this.toggleExpenseCardDropdown(expModeSelect.value);
       }
@@ -2283,6 +2519,32 @@ class BudgetApp {
       this.refreshCurrentView();
     });
 
+    // Loan Form
+    document.getElementById('form-loan-modal')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('modal-loan-id').value;
+      const name = document.getElementById('modal-loan-name').value.trim();
+      const loanType = document.getElementById('modal-loan-type').value;
+      const lender = document.getElementById('modal-loan-lender').value.trim();
+      const principalAmount = Number(document.getElementById('modal-loan-principal').value);
+      const currentOutstanding = Number(document.getElementById('modal-loan-outstanding').value);
+      const emiAmount = Number(document.getElementById('modal-loan-emi').value);
+      const interestRate = Number(document.getElementById('modal-loan-interest').value) || 0;
+      const emiDate = document.getElementById('modal-loan-emidate').value.trim();
+      const memberId = document.getElementById('modal-loan-member').value;
+      const notes = document.getElementById('modal-loan-notes').value.trim();
+
+      if (id) {
+        this.store.updateLoan(id, { name, loanType, lender, principalAmount, currentOutstanding, emiAmount, interestRate, emiDate, memberId, notes });
+        this.showToast('Loan record updated');
+      } else {
+        this.store.addLoan({ id: uid(), name, loanType, lender, principalAmount, currentOutstanding, emiAmount, interestRate, emiDate, memberId, notes });
+        this.showToast('Loan record added');
+      }
+      document.getElementById('modal-loan').classList.remove('show');
+      this.refreshCurrentView();
+    });
+
     // Bill Form
     document.getElementById('form-bill-modal')?.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2324,7 +2586,19 @@ class BudgetApp {
     const cardSelect = document.getElementById('modal-exp-card');
     if (!cardGroup || !cardSelect) return;
 
-    if (paymentMode === 'Credit Card' || paymentMode === 'Amazon Pay Wallet' || paymentMode === 'Credit Card Bill Payment') {
+    if (paymentMode === 'Loans & EMI Payment' || paymentMode === 'loan_emi_payment') {
+      const loans = this.store.getState().loans || [];
+      if (cardLabel) cardLabel.textContent = 'Select Linked Loan to Auto-Reduce Outstanding';
+      if (loans.length === 0) {
+        cardSelect.innerHTML = `<option value="">No loans found (Add in Loans tab)</option>`;
+      } else {
+        cardSelect.innerHTML = loans.map(l => {
+          const out = l.currentOutstanding !== undefined ? l.currentOutstanding : (l.principalAmount || 0);
+          return `<option value="${l.id}" ${selectedCardId === l.id ? 'selected' : ''}>🏦 ${l.name} (${l.lender || 'Loan'}) • Outstanding: ${formatINR(out)}</option>`;
+        }).join('');
+      }
+      cardGroup.style.display = 'block';
+    } else if (paymentMode === 'Credit Card' || paymentMode === 'Amazon Pay Wallet' || paymentMode === 'Credit Card Bill Payment') {
       const cards = this.store.getState().creditCards || [];
       if (cardLabel) {
         cardLabel.textContent = paymentMode === 'Credit Card Bill Payment' 
@@ -2345,6 +2619,7 @@ class BudgetApp {
       cardGroup.style.display = 'block';
     } else {
       cardGroup.style.display = 'none';
+      cardSelect.value = '';
     }
   }
 
@@ -2362,17 +2637,19 @@ class BudgetApp {
 
     if (item) {
       document.getElementById('modal-exp-modal-title').textContent = 'Edit Expense';
-      document.getElementById('modal-exp-id').value = item.id;
+      document.getElementById('modal-exp-id').value = item.id || '';
       document.getElementById('modal-exp-title').value = item.title;
       document.getElementById('modal-exp-amount').value = item.amount;
       document.getElementById('modal-exp-category').value = item.categoryId;
       document.getElementById('modal-exp-month').value = item.month || item.date?.slice(0, 7) || this.selectedMonth;
-      document.getElementById('modal-exp-date').value = item.date;
+      document.getElementById('modal-exp-date').value = item.date || new Date().toISOString().slice(0, 10);
       const mode = item.paymentMode || 'UPI';
       document.getElementById('modal-exp-mode').value = mode;
       
       if (item.categoryId === 'cc_bill_payment') {
         this.toggleExpenseCardDropdown('Credit Card Bill Payment', item.cardId);
+      } else if (item.categoryId === 'loan_emi_payment') {
+        this.toggleExpenseCardDropdown('Loans & EMI Payment', item.cardId);
       } else {
         this.toggleExpenseCardDropdown(mode, item.cardId);
       }
@@ -2390,6 +2667,43 @@ class BudgetApp {
       document.getElementById('modal-exp-mode').value = 'UPI';
       this.toggleExpenseCardDropdown('UPI');
       document.getElementById('modal-exp-notes').value = '';
+    }
+    modal.classList.add('show');
+  }
+
+  openLoanModal(item = null) {
+    const modal = document.getElementById('modal-loan');
+    const members = this.store.getState().members || [{ id: 'mem_1', name: 'Primary' }];
+    const memberSelect = document.getElementById('modal-loan-member');
+    if (memberSelect) {
+      memberSelect.innerHTML = members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+    }
+
+    if (item) {
+      document.getElementById('modal-loan-modal-title').textContent = 'Edit Loan Record';
+      document.getElementById('modal-loan-id').value = item.id;
+      document.getElementById('modal-loan-name').value = item.name;
+      document.getElementById('modal-loan-type').value = item.loanType || 'Home Loan';
+      document.getElementById('modal-loan-lender').value = item.lender || '';
+      document.getElementById('modal-loan-principal').value = item.principalAmount || '';
+      document.getElementById('modal-loan-outstanding').value = item.currentOutstanding !== undefined ? item.currentOutstanding : (item.principalAmount || '');
+      document.getElementById('modal-loan-emi').value = item.emiAmount || '';
+      document.getElementById('modal-loan-interest').value = item.interestRate || '';
+      document.getElementById('modal-loan-emidate').value = item.emiDate || '';
+      if (memberSelect && item.memberId) memberSelect.value = item.memberId;
+      document.getElementById('modal-loan-notes').value = item.notes || '';
+    } else {
+      document.getElementById('modal-loan-modal-title').textContent = 'Add Loan / Debt Record';
+      document.getElementById('modal-loan-id').value = '';
+      document.getElementById('modal-loan-name').value = '';
+      document.getElementById('modal-loan-type').value = 'Home Loan';
+      document.getElementById('modal-loan-lender').value = 'HDFC Bank / SBI';
+      document.getElementById('modal-loan-principal').value = '';
+      document.getElementById('modal-loan-outstanding').value = '';
+      document.getElementById('modal-loan-emi').value = '';
+      document.getElementById('modal-loan-interest').value = '8.5';
+      document.getElementById('modal-loan-emidate').value = '5';
+      document.getElementById('modal-loan-notes').value = '';
     }
     modal.classList.add('show');
   }
