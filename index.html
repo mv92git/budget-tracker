@@ -92,25 +92,27 @@
           </div>
 
           <!-- Family Member Filter / Switcher -->
-          <div class="month-selector-group" style="padding: 2px 10px;">
+          <div class="month-selector-group member-selector-wrapper">
             <span class="material-symbols-rounded" style="font-size: 18px; color: var(--color-inr-purple);">group</span>
-            <select id="global-member-picker" style="border: none; background: transparent; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--md-sys-color-on-surface); outline: none; cursor: pointer;">
-              <option value="ALL">Family (All Members)</option>
+            <select id="global-member-picker" aria-label="Select Member">
+              <option value="ALL">Family (All)</option>
             </select>
           </div>
         </div>
 
         <div class="top-bar-right">
+          <!-- Drive Sync Button (Text hides on mobile, icon & dot remain) -->
           <button class="btn-sync-status" id="btn-header-sync" title="Sync with Google Drive">
             <span class="sync-dot" id="global-sync-dot"></span>
-            <span id="global-sync-text">Google Drive Sync</span>
-            <span class="material-symbols-rounded" style="font-size: 16px;">sync</span>
+            <span class="sync-label" id="global-sync-text">Google Drive Sync</span>
+            <span class="material-symbols-rounded sync-icon" style="font-size: 18px;">sync</span>
           </button>
           
-          <div id="header-user-profile" style="display: flex; align-items: center; gap: 8px; margin-left: 8px;">
-            <div id="header-user-avatar" style="width: 32px; height: 32px; border-radius: 50%; background: var(--md-sys-color-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px;">M</div>
-            <button id="btn-header-logout" class="btn-icon" title="Sign Out & Lock App" style="width: 32px; height: 32px;">
-              <span class="material-symbols-rounded" style="font-size: 18px;">logout</span>
+          <!-- User Profile & Logout Action -->
+          <div id="header-user-profile" class="header-profile-box">
+            <div id="header-user-avatar" class="user-avatar-badge" title="User Profile">M</div>
+            <button id="btn-header-logout" class="btn-icon btn-logout" title="Sign Out & Lock App">
+              <span class="material-symbols-rounded">logout</span>
             </button>
           </div>
         </div>
