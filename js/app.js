@@ -762,7 +762,53 @@ class GDriveSyncService {
       // Import directly into store without triggering push
       const currentClientId = this.store.getState().gdrive?.clientId || (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) || DEFAULT_GOOGLE_CLIENT_ID;
       this.store.data = { ...getInitialData(), ...jsonData };
-      this.store.data.categories = DEFAULT_CATEGORIES;
+      
+      // Merge categories seamlessly: ensure all DEFAULT_CATEGORIES exist while preserving custom or legacy ones
+      this.store.data.categories = {
+        expenses: [...DEFAULT_CATEGORIES.expenses],
+        investments: [...DEFAULT_CATEGORIES.investments],
+        insurance: [...DEFAULT_CATEGORIES.insurance]
+      };
+
+      // Map any old legacy expense category IDs to current canonical category IDs
+      const categoryMap = {
+        'rent': 'house_rent',
+        'housing': 'house_rent',
+        'maintenance': 'house_maintenance',
+        'bills': 'electricity',
+        'groceries': 'groceries',
+        'grocery': 'groceries',
+        'food': 'swiggy_zomato',
+        'transport': 'fuel',
+        'utilities': 'electricity',
+        'household': 'maid',
+        'domestic': 'cook',
+        'personal': 'shopping',
+        'medical': 'medicines_hospital',
+        'healthcare': 'medicines_hospital',
+        'education': 'school',
+        'fees': 'school'
+      };
+
+      if (Array.isArray(this.store.data.expenses)) {
+        this.store.data.expenses.forEach(e => {
+          if (categoryMap[e.categoryId]) {
+            e.categoryId = categoryMap[e.categoryId];
+          }
+          if (!e.month && e.date) {
+            e.month = e.date.slice(0, 7);
+          }
+        });
+      }
+
+      if (Array.isArray(this.store.data.incomes)) {
+        this.store.data.incomes.forEach(inc => {
+          if (!inc.month && inc.date) {
+            inc.month = inc.date.slice(0, 7);
+          }
+        });
+      }
+
       this.store.data.gdrive.folderId = folderId;
       this.store.data.gdrive.fileId = existingFile.id;
       this.store.data.gdrive.lastSyncTime = new Date().toISOString();
@@ -914,6 +960,7 @@ class BudgetApp {
   }
 
   matchLoggedInMember() {
+    this.updateMemberPickerOptions();
     const email = this.gdriveService.userEmail;
     if (!email) return;
     const members = this.store.getState().members || [];
@@ -922,6 +969,10 @@ class BudgetApp {
       this.selectedMember = matched.id;
       const picker = document.getElementById('global-member-picker');
       if (picker) picker.value = matched.id;
+    } else {
+      this.selectedMember = 'ALL';
+      const picker = document.getElementById('global-member-picker');
+      if (picker) picker.value = 'ALL';
     }
   }
 
@@ -1088,9 +1139,9 @@ class BudgetApp {
     let creditCards = state.creditCards || [];
 
     if (this.selectedMember && this.selectedMember !== 'ALL') {
-      monthExpenses = monthExpenses.filter(e => e.memberId === this.selectedMember);
-      monthIncomes = monthIncomes.filter(inc => inc.memberId === this.selectedMember);
-      creditCards = creditCards.filter(c => c.memberId === this.selectedMember);
+      monthExpenses = monthExpenses.filter(e => !e.memberId || e.memberId === this.selectedMember);
+      monthIncomes = monthIncomes.filter(inc => !inc.memberId || inc.memberId === this.selectedMember);
+      creditCards = creditCards.filter(c => !c.memberId || c.memberId === this.selectedMember);
     }
 
     const recordedInflow = monthIncomes.reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -1364,7 +1415,7 @@ class BudgetApp {
     const state = this.store.getState();
     let expenses = (state.expenses || []).filter(e => e.month === this.selectedMonth);
     if (this.selectedMember && this.selectedMember !== 'ALL') {
-      expenses = expenses.filter(e => e.memberId === this.selectedMember);
+      expenses = expenses.filter(e => !e.memberId || e.memberId === this.selectedMember);
     }
     const categories = state.categories.expenses;
     const members = state.members || [];
@@ -2307,8 +2358,13 @@ class BudgetApp {
                   </div>
                 </div>
 
-                <div style="font-family: 'Roboto Mono', monospace; font-size: 14px; letter-spacing: 2px; opacity: 0.9; margin-bottom: 12px;">
-                  •••• •••• •••• ${acc.last4 || '••••'}
+                <div style="font-family: 'Roboto Mono', monospace; font-size: 14px; letter-spacing: 1px; opacity: 0.95; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.18); padding: 6px 10px; border-radius: 6px;">
+                  <span>A/C: <strong>${acc.accountNumber || acc.last4 || 'N/A'}</strong></span>
+                  ${acc.accountNumber || acc.last4 ? `
+                    <button class="btn-icon btn-copy-acc" data-num="${acc.accountNumber || acc.last4}" title="Copy Account Number" style="width: 24px; height: 24px; color: #fff;">
+                      <span class="material-symbols-rounded" style="font-size: 14px;">content_copy</span>
+                    </button>
+                  ` : ''}
                 </div>
 
                 <div style="font-size: 11px; opacity: 0.85; margin-bottom: 14px; display: flex; justify-content: space-between;">
@@ -2361,6 +2417,20 @@ class BudgetApp {
       btn.addEventListener('click', () => {
         const acc = (this.store.getState().accounts || []).find(a => a.id === btn.dataset.id);
         if (acc) this.openAccountModal(acc);
+      });
+    });
+
+    this.contentContainer.querySelectorAll('.btn-copy-acc').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const num = btn.dataset.num;
+        if (num) {
+          navigator.clipboard.writeText(num).then(() => {
+            this.showToast('Account number copied to clipboard: ' + num);
+          }).catch(() => {
+            this.showToast('Account number: ' + num);
+          });
+        }
       });
     });
 
@@ -2799,17 +2869,19 @@ class BudgetApp {
       const type = document.getElementById('modal-acc-type').value;
       const name = document.getElementById('modal-acc-name').value.trim();
       const balance = Number(document.getElementById('modal-acc-balance').value) || 0;
-      const last4 = document.getElementById('modal-acc-number').value.trim();
+      const rawAccNumber = document.getElementById('modal-acc-number').value.trim();
+      const accountNumber = rawAccNumber;
+      const last4 = rawAccNumber.length >= 4 ? rawAccNumber.slice(-4) : rawAccNumber;
       const ifsc = document.getElementById('modal-acc-ifsc').value.trim();
       const memberId = document.getElementById('modal-acc-member').value;
       const cardColor = document.getElementById('modal-acc-color').value;
       const notes = document.getElementById('modal-acc-notes').value.trim();
 
       if (id) {
-        this.store.updateAccount(id, { bank, type, name, balance, last4, ifsc, memberId, cardColor, notes });
+        this.store.updateAccount(id, { bank, type, name, balance, accountNumber, last4, ifsc, memberId, cardColor, notes });
         this.showToast('Bank account updated');
       } else {
-        this.store.addAccount({ id: uid(), bank, type, name, balance, last4, ifsc, memberId, cardColor, notes });
+        this.store.addAccount({ id: uid(), bank, type, name, balance, accountNumber, last4, ifsc, memberId, cardColor, notes });
         this.showToast('Bank account added');
       }
       document.getElementById('modal-account').classList.remove('show');
@@ -3087,7 +3159,7 @@ class BudgetApp {
       document.getElementById('modal-acc-type').value = item.type || 'Savings Account';
       document.getElementById('modal-acc-name').value = item.name || '';
       document.getElementById('modal-acc-balance').value = item.balance !== undefined ? item.balance : '';
-      document.getElementById('modal-acc-number').value = item.last4 || '';
+      document.getElementById('modal-acc-number').value = item.accountNumber || item.last4 || '';
       document.getElementById('modal-acc-ifsc').value = item.ifsc || '';
       document.getElementById('modal-acc-color').value = item.cardColor || 'gradient-hdfc';
       if (memberSelect && item.memberId) memberSelect.value = item.memberId;
