@@ -1860,6 +1860,7 @@ class BudgetApp {
         }
       });
     });
+  }
 
   // --- 6. LOANS & EMI HUB ---
   renderLoans() {
