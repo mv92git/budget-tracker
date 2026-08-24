@@ -293,39 +293,59 @@
   background-color: var(--md-sys-color-surface-container-low);
 }
 
-/* Credit Card Visualizer Cards */
-.credit-cards-grid {
+/* Credit Card & Bank Account Visualizer Cards */
+.credit-cards-grid, .cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 20px;
   margin-bottom: 24px;
 }
 
-.cc-card-item {
+.cc-card-item, .credit-card-ui {
   border-radius: 16px;
   padding: 22px;
-  color: #fff;
+  color: #ffffff;
   position: relative;
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 195px;
+  min-height: 200px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.cc-card-item:hover {
+.cc-card-item:hover, .credit-card-ui:hover {
   transform: translateY(-4px);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
 }
 
-.gradient-hdfc { background: linear-gradient(135deg, #0b2545, #134074); }
-.gradient-icici { background: linear-gradient(135deg, #a4161a, #ba181b); }
-.gradient-sbi { background: linear-gradient(135deg, #0077b6, #0096c7); }
-.gradient-axis { background: linear-gradient(135deg, #800020, #9d0208); }
-.gradient-amazon { background: linear-gradient(135deg, #131921, #232f3e); border-left: 4px solid #ff9900; }
-.gradient-generic { background: linear-gradient(135deg, #2b2d42, #4a4e69); }
+.credit-card-ui .cc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.credit-card-ui .cc-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+.credit-card-ui .cc-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.gradient-hdfc { background: linear-gradient(135deg, #0a192f, #1e3c72) !important; color: #ffffff !important; }
+.gradient-icici { background: linear-gradient(135deg, #7f0000, #b71c1c) !important; color: #ffffff !important; }
+.gradient-sbi { background: linear-gradient(135deg, #004e92, #000428) !important; color: #ffffff !important; }
+.gradient-axis { background: linear-gradient(135deg, #4a0e17, #800020) !important; color: #ffffff !important; }
+.gradient-amazon { background: linear-gradient(135deg, #131921, #232f3e) !important; border-left: 4px solid #ff9900 !important; color: #ffffff !important; }
+.gradient-generic { background: linear-gradient(135deg, #1b4332, #2d6a4f) !important; color: #ffffff !important; }
 
 .cc-top {
   display: flex;
@@ -337,6 +357,7 @@
   font-size: 16px;
   font-weight: 700;
   letter-spacing: 0.5px;
+  color: #ffffff;
 }
 
 .cc-chip-icon {

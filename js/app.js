@@ -2332,61 +2332,110 @@ class BudgetApp {
           </button>
         </div>
       ` : `
-        <div class="cards-grid">
+        <div class="cards-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 24px;">
           ${accounts.map(acc => {
             const member = members.find(m => m.id === acc.memberId);
             const memberName = member ? member.name : 'Primary';
             const linkedCredits = allIncomes.filter(i => i.accountId === acc.id);
             const totalCreditsReceived = linkedCredits.reduce((s, i) => s + Number(i.amount || 0), 0);
 
+            // Determine custom skin gradient
+            let bgGradient = 'linear-gradient(135deg, #0a192f 0%, #1e3c72 100%)';
+            let bankBadge = '#3b82f6';
+            if (acc.cardColor === 'gradient-axis' || (acc.bank || '').toLowerCase().includes('axis')) {
+              bgGradient = 'linear-gradient(135deg, #4a0e17 0%, #880e4f 50%, #ad1457 100%)';
+              bankBadge = '#ff4081';
+            } else if (acc.cardColor === 'gradient-icici' || (acc.bank || '').toLowerCase().includes('icici')) {
+              bgGradient = 'linear-gradient(135deg, #7f0000 0%, #b71c1c 50%, #c62828 100%)';
+              bankBadge = '#ff5252';
+            } else if (acc.cardColor === 'gradient-sbi' || (acc.bank || '').toLowerCase().includes('sbi')) {
+              bgGradient = 'linear-gradient(135deg, #002b49 0%, #005c97 50%, #0077b6 100%)';
+              bankBadge = '#00e5ff';
+            } else if (acc.cardColor === 'gradient-amazon' || (acc.bank || '').toLowerCase().includes('amazon')) {
+              bgGradient = 'linear-gradient(135deg, #131921 0%, #232f3e 100%)';
+              bankBadge = '#ff9900';
+            } else if (acc.cardColor === 'gradient-generic') {
+              bgGradient = 'linear-gradient(135deg, #0d3b2e 0%, #1b5e20 50%, #2e7d32 100%)';
+              bankBadge = '#00e676';
+            }
+
             return `
-              <div class="credit-card-ui ${acc.cardColor || 'gradient-hdfc'}" style="min-height: 220px;">
-                <div class="cc-header">
+              <div style="background: ${bgGradient}; border-radius: 20px; padding: 24px; color: #ffffff; box-shadow: 0 12px 32px rgba(0,0,0,0.22); position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; min-height: 230px; border: 1px solid rgba(255,255,255,0.12);">
+                <!-- Decorative Hologram Circle -->
+                <div style="position: absolute; right: -25px; top: -25px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%); pointer-events: none;"></div>
+
+                <!-- Top Row: Bank Info & Chip -->
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; z-index: 1;">
                   <div>
-                    <div style="font-size: 13px; font-weight: 700; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.5px;">${acc.bank || 'Bank'}</div>
-                    <div class="cc-name">${acc.name}</div>
+                    <div style="font-size: 13px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; color: #ffffff; opacity: 0.95; display: flex; align-items: center; gap: 6px;">
+                      <span class="material-symbols-rounded" style="font-size: 16px;">account_balance</span>
+                      ${acc.bank || 'Bank'}
+                    </div>
+                    <div style="font-size: 17px; font-weight: 700; color: #ffffff; margin-top: 2px; text-shadow: 0 1px 2px rgba(0,0,0,0.4);">${acc.name}</div>
                   </div>
-                  <span class="chip" style="background: rgba(255,255,255,0.22); color: #fff; font-size: 11px; border: none;">
-                    ${acc.type || 'Savings'}
-                  </span>
+                  
+                  <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+                    <span style="background: rgba(255,255,255,0.2); backdrop-filter: blur(8px); color: #ffffff; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; border: 1px solid rgba(255,255,255,0.25);">
+                      ${acc.type || 'Savings'}
+                    </span>
+                    <!-- EMV Chip Icon -->
+                    <div style="width: 32px; height: 24px; background: linear-gradient(135deg, #ffd700, #ffae00); border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.4);"></div>
+                  </div>
                 </div>
 
-                <div style="margin: 16px 0 12px 0;">
-                  <div style="font-size: 11px; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.5px;">Available Bank Balance</div>
-                  <div style="font-size: 26px; font-weight: 800; color: #fff; letter-spacing: -0.5px;">
+                <!-- Middle Row: Bank Balance -->
+                <div style="margin: 18px 0 14px 0; z-index: 1;">
+                  <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(255,255,255,0.75);">Available Balance</div>
+                  <div style="font-size: 28px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px; text-shadow: 0 2px 4px rgba(0,0,0,0.3); line-height: 1.1; margin-top: 2px;">
                     ${formatINR(acc.balance || 0)}
                   </div>
                 </div>
 
-                <div style="font-family: 'Roboto Mono', monospace; font-size: 14px; letter-spacing: 1px; opacity: 0.95; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.18); padding: 6px 10px; border-radius: 6px;">
-                  <span>A/C: <strong>${acc.accountNumber || acc.last4 || 'N/A'}</strong></span>
+                <!-- Account Number Pill with Quick Copy -->
+                <div style="background: rgba(0,0,0,0.35); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 8px 12px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; z-index: 1;">
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="font-size: 11px; color: rgba(255,255,255,0.7); text-transform: uppercase; font-weight: 600;">A/C No</span>
+                    <span style="font-family: 'Roboto Mono', monospace; font-size: 14px; font-weight: 700; letter-spacing: 1px; color: #ffffff;">
+                      ${acc.accountNumber || acc.last4 || 'N/A'}
+                    </span>
+                  </div>
                   ${acc.accountNumber || acc.last4 ? `
-                    <button class="btn-icon btn-copy-acc" data-num="${acc.accountNumber || acc.last4}" title="Copy Account Number" style="width: 24px; height: 24px; color: #fff;">
-                      <span class="material-symbols-rounded" style="font-size: 14px;">content_copy</span>
+                    <button class="btn-copy-acc" data-num="${acc.accountNumber || acc.last4}" title="Copy Account Number" style="background: rgba(255,255,255,0.2); border: none; width: 28px; height: 28px; border-radius: 6px; color: #ffffff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s;">
+                      <span class="material-symbols-rounded" style="font-size: 15px;">content_copy</span>
                     </button>
                   ` : ''}
                 </div>
 
-                <div style="font-size: 11px; opacity: 0.85; margin-bottom: 14px; display: flex; justify-content: space-between;">
-                  <span>👤 ${memberName}</span>
-                  ${acc.ifsc ? `<span>IFSC: ${acc.ifsc}</span>` : ''}
+                <!-- Card Metadata (Member & IFSC) -->
+                <div style="font-size: 12px; color: rgba(255,255,255,0.9); margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; z-index: 1;">
+                  <span style="display: flex; align-items: center; gap: 4px; font-weight: 500;">
+                    <span class="material-symbols-rounded" style="font-size: 15px; color: rgba(255,255,255,0.8);">person</span>
+                    ${memberName}
+                  </span>
+                  ${acc.ifsc ? `
+                    <span style="font-family: 'Roboto Mono', monospace; font-size: 11px; color: rgba(255,255,255,0.8); background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px;">
+                      IFSC: ${acc.ifsc}
+                    </span>
+                  ` : ''}
                 </div>
 
                 ${linkedCredits.length > 0 ? `
-                  <div style="background: rgba(0,0,0,0.2); border-radius: 6px; padding: 6px 10px; margin-bottom: 12px; font-size: 11px;">
-                    <span>📥 Total Credits Inflow: <strong>+${formatINR(totalCreditsReceived)}</strong> (${linkedCredits.length} payments)</span>
+                  <div style="background: rgba(0,0,0,0.3); border-radius: 8px; padding: 6px 10px; margin-bottom: 14px; font-size: 11px; color: #ffffff; display: flex; align-items: center; justify-content: space-between; z-index: 1;">
+                    <span>📥 Total Credits Inflow:</span>
+                    <strong style="color: #69f0ae; font-size: 12px;">+${formatINR(totalCreditsReceived)}</strong>
                   </div>
                 ` : ''}
 
-                <div class="cc-footer" style="border-top: 1px solid rgba(255,255,255,0.15); padding-top: 10px;">
-                  <button class="btn btn-tonal btn-account-add-credit" data-id="${acc.id}" style="background: rgba(255,255,255,0.25); color: #fff; border: none; font-size: 11px; padding: 4px 10px;">
-                    <span class="material-symbols-rounded" style="font-size: 14px;">paid</span> + Receive Credit
+                <!-- Action Footer -->
+                <div style="border-top: 1px solid rgba(255,255,255,0.2); padding-top: 14px; display: flex; justify-content: space-between; align-items: center; z-index: 1;">
+                  <button class="btn btn-account-add-credit" data-id="${acc.id}" style="background: rgba(255,255,255,0.95); color: #1a1a1a; border: none; font-size: 12px; font-weight: 700; padding: 7px 14px; border-radius: 20px; cursor: pointer; display: flex; align-items: center; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: transform 0.15s ease;">
+                    <span class="material-symbols-rounded" style="font-size: 16px; color: #0f9d58;">paid</span> Add Credit / Inflow
                   </button>
-                  <div style="display: flex; gap: 4px;">
-                    <button class="btn-icon btn-edit-account" data-id="${acc.id}" title="Edit Account" style="color: #fff;">
+                  <div style="display: flex; gap: 8px;">
+                    <button class="btn-edit-account" data-id="${acc.id}" title="Edit Account" style="background: rgba(255,255,255,0.2); border: none; width: 34px; height: 34px; border-radius: 50%; color: #ffffff; cursor: pointer; display: flex; align-items: center; justify-content: center;">
                       <span class="material-symbols-rounded" style="font-size: 16px;">edit</span>
                     </button>
-                    <button class="btn-icon btn-delete-account" data-id="${acc.id}" title="Delete Account" style="color: #ffcdd2;">
+                    <button class="btn-delete-account" data-id="${acc.id}" title="Delete Account" style="background: rgba(255,255,255,0.2); border: none; width: 34px; height: 34px; border-radius: 50%; color: #ff8a80; cursor: pointer; display: flex; align-items: center; justify-content: center;">
                       <span class="material-symbols-rounded" style="font-size: 16px;">delete</span>
                     </button>
                   </div>
