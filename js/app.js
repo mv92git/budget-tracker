@@ -393,10 +393,12 @@ class GDriveSyncService {
   }
 
   initGIS(clientId) {
-    if (!window.google || !window.google.accounts) {
+    if (!clientId) {
+      console.warn('Cannot init GIS: clientId is missing');
       return false;
     }
-    if (!clientId) {
+    if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+      console.warn('GIS library not ready yet');
       return false;
     }
     try {
@@ -417,7 +419,7 @@ class GDriveSyncService {
       });
       return true;
     } catch (e) {
-      console.error('GIS Error', e);
+      console.error('GIS Error:', e);
       return false;
     }
   }
@@ -440,36 +442,62 @@ class GDriveSyncService {
 
   async requestAuth() {
     return new Promise((resolve, reject) => {
-      const gdrive = this.store.getState().gdrive;
-      const clientId = gdrive.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID);
+      const clientId = (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) || 
+                       this.store.getState().gdrive?.clientId || 
+                       localStorage.getItem(CLIENT_ID_STORAGE_KEY) || 
+                       DEFAULT_GOOGLE_CLIENT_ID;
+
       if (!clientId) {
-        reject(new Error('Google Client ID is missing. Please enter your Google OAuth Client ID.'));
+        reject(new Error('Google OAuth Client ID is missing.'));
         return;
       }
-      if (!window.google || !window.google.accounts) {
-        reject(new Error('Google Identity Services library is not loaded. Check internet connection.'));
-        return;
-      }
-      if (!this.tokenClient) {
-        const ok = this.initGIS(clientId);
-        if (!ok) {
-          reject(new Error('Failed to initialize Google Auth client.'));
-          return;
-        }
-      }
-      this.tokenClient.callback = async (tokenResponse) => {
-        if (tokenResponse && tokenResponse.access_token) {
-          this.accessToken = tokenResponse.access_token;
-          this.isAuthorized = true;
-          localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, this.accessToken);
-          await this.fetchUserProfile(this.accessToken);
-          this.notifyStatus({ state: 'connected', message: `Connected (${this.userEmail || 'Google Drive'})` });
-          resolve(this.accessToken);
-        } else {
-          reject(new Error('Google authorization cancelled by user.'));
+
+      const triggerOAuth = () => {
+        try {
+          this.tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: clientId,
+            scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
+            callback: async (tokenResponse) => {
+              if (tokenResponse && tokenResponse.access_token) {
+                this.accessToken = tokenResponse.access_token;
+                this.isAuthorized = true;
+                localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, this.accessToken);
+                await this.fetchUserProfile(this.accessToken);
+                this.notifyStatus({ state: 'connected', message: `Connected (${this.userEmail || 'Google Drive'})` });
+                resolve(this.accessToken);
+              } else if (tokenResponse && tokenResponse.error) {
+                reject(new Error(`Google OAuth error: ${tokenResponse.error_description || tokenResponse.error}`));
+              } else {
+                reject(new Error('Google sign-in was cancelled.'));
+              }
+            },
+            error_callback: (err) => {
+              reject(new Error(err?.message || 'Google Sign-in failed'));
+            }
+          });
+
+          this.tokenClient.requestAccessToken({ prompt: '' });
+        } catch (initErr) {
+          reject(new Error(`Failed to initialize Google Sign-in: ${initErr.message}`));
         }
       };
-      this.tokenClient.requestAccessToken({ prompt: '' });
+
+      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+        // Wait up to 3 seconds for GIS script to finish loading if needed
+        let attempts = 0;
+        const checkInterval = setInterval(() => {
+          attempts++;
+          if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+            clearInterval(checkInterval);
+            triggerOAuth();
+          } else if (attempts > 30) {
+            clearInterval(checkInterval);
+            reject(new Error('Google Identity Services script is still loading or blocked. Please check your internet connection or ad-blocker.'));
+          }
+        }, 100);
+      } else {
+        triggerOAuth();
+      }
     });
   }
 
@@ -759,30 +787,13 @@ class BudgetApp {
   }
 
   setupLoginOverlay() {
-    const overlay = document.getElementById('login-screen-overlay');
-    const clientIdInput = document.getElementById('login-client-id-input');
-    const saveClientBtn = document.getElementById('btn-save-login-client-id');
     const googleLoginBtn = document.getElementById('btn-google-login-action');
-    const offlineBtn = document.getElementById('btn-offline-mode-action');
     const statusMsg = document.getElementById('login-status-msg');
 
-    const currentClientId = this.getClientId();
-    if (clientIdInput) clientIdInput.value = currentClientId;
-
-    saveClientBtn?.addEventListener('click', () => {
-      const val = clientIdInput.value.trim();
-      if (val) {
-        this.store.updateGDriveConfig({ clientId: val });
-        this.gdriveService.initGIS(val);
-        this.showToast('OAuth Client ID saved');
-        if (statusMsg) statusMsg.textContent = 'Client ID saved! Click "Sign in with Google" to unlock.';
-      }
-    });
-
     googleLoginBtn?.addEventListener('click', async () => {
-      const cid = this.getClientId() || clientIdInput?.value.trim();
+      const cid = this.getClientId();
       if (!cid) {
-        alert('Please enter and save your Google Cloud OAuth Client ID in the configuration box below.');
+        alert('Google OAuth Client ID is missing.');
         return;
       }
       try {
@@ -796,7 +807,6 @@ class BudgetApp {
           this.showToast('Welcome back! Cloud data loaded from Google Drive');
         } catch (pullErr) {
           console.info('No previous cloud backup found, starting fresh session:', pullErr.message);
-          // Initial push to cloud
           try { await this.gdriveService.pushToDrive(); } catch (_) {}
         }
 
@@ -805,11 +815,6 @@ class BudgetApp {
         if (statusMsg) statusMsg.textContent = 'Sign-in error: ' + err.message;
         this.showToast(err.message, true);
       }
-    });
-
-    offlineBtn?.addEventListener('click', () => {
-      this.unlockApp();
-      this.showToast('Continuing in Offline / Demo Mode');
     });
 
     // Check if session was already active; otherwise show login screen
