@@ -98,6 +98,17 @@ const DEFAULT_CATEGORIES = {
     { id: 'term_life', name: 'Term Life Insurance', icon: 'shield', emoji: '🛡️', color: '#1a73e8' },
     { id: 'car_bike', name: 'Motor / Vehicle Insurance', icon: 'directions_car', emoji: '🚗', color: '#e37400' },
     { id: 'home_ins', name: 'Home / Property Insurance', icon: 'roofing', emoji: '🏡', color: '#1e8e3e' }
+  ],
+  incomes: [
+    { id: 'primary_salary', name: 'Primary Salary', icon: 'payments', emoji: '💼', color: '#1e8e3e' },
+    { id: 'salary_bonus', name: 'Salary Bonus / Incentive', icon: 'stars', emoji: '🎉', color: '#f9ab00' },
+    { id: 'mf_redemption', name: 'Mutual Funds Redemption', icon: 'query_stats', emoji: '📈', color: '#1a73e8' },
+    { id: 'stock_redemption', name: 'Stock Redemption', icon: 'trending_up', emoji: '📊', color: '#00897b' },
+    { id: 'us_stock_redemption', name: 'US Stock Redemption', icon: 'currency_exchange', emoji: '💵', color: '#3949ab' },
+    { id: 'dividends_interest', name: 'Dividends/Bank Interest', icon: 'savings', emoji: '🏦', color: '#00acc1' },
+    { id: 'cashbacks', name: 'Cashbacks', icon: 'redeem', emoji: '🎁', color: '#e53935' },
+    { id: 'refunds', name: 'Refunds', icon: 'assignment_return', emoji: '↩️', color: '#8e24aa' },
+    { id: 'family', name: 'Family', icon: 'group', emoji: '👨‍👩‍👧', color: '#d81b60' }
   ]
 };
 
@@ -3173,7 +3184,7 @@ class BudgetApp {
       document.getElementById('modal-inc-id').value = item.id;
       document.getElementById('modal-inc-source').value = item.source;
       document.getElementById('modal-inc-amount').value = item.amount;
-      document.getElementById('modal-inc-type').value = item.type || 'Salary';
+      document.getElementById('modal-inc-type').value = item.type || 'Primary Salary';
       document.getElementById('modal-inc-month').value = item.month || item.date?.slice(0, 7) || this.selectedMonth;
       document.getElementById('modal-inc-date').value = item.date || new Date().toISOString().slice(0, 10);
       if (accSelect && item.accountId) accSelect.value = item.accountId;
@@ -3184,7 +3195,7 @@ class BudgetApp {
       document.getElementById('modal-inc-id').value = '';
       document.getElementById('modal-inc-source').value = '';
       document.getElementById('modal-inc-amount').value = '';
-      document.getElementById('modal-inc-type').value = 'Salary';
+      document.getElementById('modal-inc-type').value = 'Primary Salary';
       document.getElementById('modal-inc-month').value = this.selectedMonth;
       document.getElementById('modal-inc-date').value = new Date().toISOString().slice(0, 10);
       if (accSelect) accSelect.value = accounts.length > 0 ? accounts[0].id : '';
