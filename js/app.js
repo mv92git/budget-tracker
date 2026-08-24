@@ -769,21 +769,12 @@ class BudgetApp {
     const currentClientId = this.getClientId();
     if (clientIdInput) clientIdInput.value = currentClientId;
 
-    // Hide manual config box completely because default Client ID is already configured
-    const configDetails = overlay?.querySelector('details');
-    if (currentClientId && configDetails) {
-      configDetails.style.display = 'none';
-      if (statusMsg && !this.isAuthenticated) {
-        statusMsg.textContent = 'Click below to sign in with your Google account and load your data.';
-      }
-    }
-
     saveClientBtn?.addEventListener('click', () => {
       const val = clientIdInput.value.trim();
       if (val) {
         this.store.updateGDriveConfig({ clientId: val });
         this.gdriveService.initGIS(val);
-        this.showToast('OAuth Client ID saved permanently');
+        this.showToast('OAuth Client ID saved');
         if (statusMsg) statusMsg.textContent = 'Client ID saved! Click "Sign in with Google" to unlock.';
       }
     });
@@ -818,7 +809,7 @@ class BudgetApp {
 
     offlineBtn?.addEventListener('click', () => {
       this.unlockApp();
-      this.showToast('Continuing in Offline Mode');
+      this.showToast('Continuing in Offline / Demo Mode');
     });
 
     // Check if session was already active; otherwise show login screen
