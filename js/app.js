@@ -95,13 +95,14 @@ const DEFAULT_CATEGORIES = {
   ]
 };
 
-// Client ID Storage Key (stored safely and independently in browser localStorage)
+// Client ID Storage Key & Default Client ID
+const DEFAULT_GOOGLE_CLIENT_ID = '956895325800-s89r4d6tagfosaagtbravg9ev39aff7c.apps.googleusercontent.com';
 const CLIENT_ID_STORAGE_KEY = 'm3_budget_gdrive_client_id';
 const AUTH_TOKEN_STORAGE_KEY = 'm3_budget_gdrive_token_v1';
 const AUTH_USER_STORAGE_KEY = 'm3_budget_gdrive_user_v1';
 
 const getInitialData = () => {
-  const savedClientId = localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
+  const savedClientId = (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || DEFAULT_GOOGLE_CLIENT_ID;
   return {
     version: 4,
     lastUpdated: new Date().toISOString(),
@@ -133,45 +134,34 @@ const getInitialData = () => {
 
 class Store {
   constructor() {
-    this.data = this.load();
+    this.data = getInitialData();
     this.listeners = [];
+    this.syncService = null;
+    this.pendingSyncTimer = null;
+  }
+
+  setSyncService(syncService) {
+    this.syncService = syncService;
   }
 
   load() {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      const savedClientId = localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        const initial = getInitialData();
-        const loaded = {
-          ...initial,
-          ...parsed,
-          profile: { ...initial.profile, ...(parsed.profile || {}) },
-          gdrive: { ...initial.gdrive, ...(parsed.gdrive || {}) }
-        };
-        if (savedClientId && !loaded.gdrive.clientId) {
-          loaded.gdrive.clientId = savedClientId;
-        }
-        return loaded;
-      }
-    } catch (e) {
-      console.error('Failed to load local storage data', e);
-    }
+    // In-memory data initialized with defaults
     return getInitialData();
   }
 
   save() {
     this.data.lastUpdated = new Date().toISOString();
-    try {
-      if (this.data.gdrive && this.data.gdrive.clientId) {
-        localStorage.setItem(CLIENT_ID_STORAGE_KEY, this.data.gdrive.clientId);
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
-    } catch (e) {
-      console.error('Failed to save to local storage', e);
-    }
     this.notify();
+
+    // Trigger auto-sync to Google Drive on every data modification
+    if (this.syncService && this.syncService.isAuthorized) {
+      if (this.pendingSyncTimer) clearTimeout(this.pendingSyncTimer);
+      this.pendingSyncTimer = setTimeout(() => {
+        this.syncService.pushToDrive().catch(err => {
+          console.warn('Background auto-push error:', err.message);
+        });
+      }, 500);
+    }
   }
 
   subscribe(listener) {
@@ -614,6 +604,7 @@ class BudgetApp {
   constructor() {
     this.store = new Store();
     this.gdriveService = new GDriveSyncService(this.store);
+    this.store.setSyncService(this.gdriveService);
     this.selectedMonth = getCurrentMonthKey();
     this.activeTab = 'dashboard';
     this.contentContainer = document.getElementById('main-content-viewport');
@@ -686,9 +677,11 @@ class BudgetApp {
     // 5. Setup Sign Out & Lock Action
     document.getElementById('btn-header-logout')?.addEventListener('click', () => {
       this.gdriveService.clearAuth();
+      this.store.resetToDefault();
+      localStorage.removeItem(STORAGE_KEY);
       this.isAuthenticated = false;
-      this.showLoginOverlay('Signed out. Please sign in again to unlock your data.');
-      this.showToast('Signed out & locked');
+      this.showLoginOverlay('Signed out. Please sign in again with Google to unlock your cloud data.');
+      this.showToast('Signed out & data locked');
       this.updateHeaderProfile();
     });
 
@@ -725,8 +718,12 @@ class BudgetApp {
     if (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) {
       return window.APP_CONFIG.GOOGLE_CLIENT_ID;
     }
-    // 2. Next check local storage or store state
-    return this.store.getState().gdrive?.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
+    // 2. Next check store state or local storage
+    const stored = this.store.getState().gdrive?.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY);
+    if (stored) return stored;
+
+    // 3. Fallback to baked-in default
+    return DEFAULT_GOOGLE_CLIENT_ID;
   }
 
   setupLoginOverlay() {
@@ -740,12 +737,12 @@ class BudgetApp {
     const currentClientId = this.getClientId();
     if (clientIdInput) clientIdInput.value = currentClientId;
 
-    // If client ID is injected automatically via GitHub Secrets, hide manual config box
+    // Hide manual config box completely because default Client ID is already configured
     const configDetails = overlay?.querySelector('details');
-    if (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID && configDetails) {
+    if (currentClientId && configDetails) {
       configDetails.style.display = 'none';
-      if (statusMsg) {
-        statusMsg.textContent = 'Ready! Click below to sign in with your Google account.';
+      if (statusMsg && !this.isAuthenticated) {
+        statusMsg.textContent = 'Click below to sign in with your Google account and load your data.';
       }
     }
 

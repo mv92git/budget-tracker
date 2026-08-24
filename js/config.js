@@ -1,6 +1,5 @@
 // Runtime App Configuration
-// This file is auto-populated or generated during GitHub Actions deployment using GitHub Secrets
+// Hardcoded Default OAuth Client ID for mv92git.github.io and localhost
 window.APP_CONFIG = {
-  // If defined, this client ID will be used automatically without asking the user
-  GOOGLE_CLIENT_ID: ""
+  GOOGLE_CLIENT_ID: "956895325800-s89r4d6tagfosaagtbravg9ev39aff7c.apps.googleusercontent.com"
 };
