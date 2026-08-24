@@ -75,6 +75,7 @@ const DEFAULT_CATEGORIES = {
     { id: 'shopping', name: 'Shopping & Personal Care', icon: 'checkroom', color: '#f439a0' },
     { id: 'health_medical', name: 'Medicines & Doctor', icon: 'medical_services', color: '#e52592' },
     { id: 'education', name: 'School / Kids Fees', icon: 'school', color: '#00796b' },
+    { id: 'cc_bill_payment', name: 'Credit Card Bill Payment', icon: 'credit_card', color: '#1a73e8' },
     { id: 'misc', name: 'Miscellaneous', icon: 'category', color: '#5f6368' }
   ],
   investments: [
@@ -94,7 +95,11 @@ const DEFAULT_CATEGORIES = {
   ]
 };
 
+// Client ID Storage Key (stored safely and independently in browser localStorage)
+const CLIENT_ID_STORAGE_KEY = 'm3_budget_gdrive_client_id';
+
 const getInitialData = () => {
+  const savedClientId = localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
   return {
     version: 4,
     lastUpdated: new Date().toISOString(),
@@ -107,12 +112,12 @@ const getInitialData = () => {
       { id: 'mem_1', name: 'Mayank (Admin)', email: 'mayankvrsh@gmail.com', role: 'Primary' }
     ],
     gdrive: {
-      clientId: '',
+      clientId: savedClientId,
       folderName: 'BudgetTracker_Sync',
       folderId: null,
       fileId: null,
       lastSyncTime: null,
-      autoSync: false
+      autoSync: true
     },
     categories: DEFAULT_CATEGORIES,
     monthlyBudgets: {},
@@ -133,15 +138,20 @@ class Store {
   load() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
+      const savedClientId = localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
       if (stored) {
         const parsed = JSON.parse(stored);
         const initial = getInitialData();
-        return {
+        const loaded = {
           ...initial,
           ...parsed,
           profile: { ...initial.profile, ...(parsed.profile || {}) },
           gdrive: { ...initial.gdrive, ...(parsed.gdrive || {}) }
         };
+        if (savedClientId && !loaded.gdrive.clientId) {
+          loaded.gdrive.clientId = savedClientId;
+        }
+        return loaded;
       }
     } catch (e) {
       console.error('Failed to load local storage data', e);
@@ -152,6 +162,9 @@ class Store {
   save() {
     this.data.lastUpdated = new Date().toISOString();
     try {
+      if (this.data.gdrive && this.data.gdrive.clientId) {
+        localStorage.setItem(CLIENT_ID_STORAGE_KEY, this.data.gdrive.clientId);
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
     } catch (e) {
       console.error('Failed to save to local storage', e);
@@ -292,6 +305,9 @@ class Store {
 
   updateGDriveConfig(gdriveData) {
     this.data.gdrive = { ...this.data.gdrive, ...gdriveData };
+    if (gdriveData.clientId) {
+      localStorage.setItem(CLIENT_ID_STORAGE_KEY, gdriveData.clientId);
+    }
     this.save();
   }
 
@@ -308,7 +324,11 @@ class Store {
     if (typeof jsonData === 'string') {
       jsonData = JSON.parse(jsonData);
     }
+    const currentClientId = this.data.gdrive?.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
     this.data = { ...getInitialData(), ...jsonData };
+    if (currentClientId && !this.data.gdrive.clientId) {
+      this.data.gdrive.clientId = currentClientId;
+    }
     this.save();
   }
 
@@ -334,6 +354,8 @@ class GDriveSyncService {
     this.tokenClient = null;
     this.accessToken = null;
     this.isAuthorized = false;
+    this.userEmail = null;
+    this.userName = null;
     this.syncStatusListeners = [];
   }
 
@@ -355,12 +377,13 @@ class GDriveSyncService {
     try {
       this.tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
-        scope: 'https://www.googleapis.com/auth/drive.file',
+        scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
         callback: async (tokenResponse) => {
           if (tokenResponse && tokenResponse.access_token) {
             this.accessToken = tokenResponse.access_token;
             this.isAuthorized = true;
-            this.notifyStatus({ state: 'connected', message: 'Connected to Google Drive' });
+            await this.fetchUserProfile(this.accessToken);
+            this.notifyStatus({ state: 'connected', message: `Connected (${this.userEmail || 'Google Drive'})` });
           } else {
             this.notifyStatus({ state: 'error', message: 'Google sign-in cancelled' });
           }
@@ -373,11 +396,27 @@ class GDriveSyncService {
     }
   }
 
+  async fetchUserProfile(token) {
+    try {
+      const res = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const profile = await res.json();
+        this.userEmail = profile.email;
+        this.userName = profile.name;
+      }
+    } catch (e) {
+      console.warn('Could not fetch user profile details', e);
+    }
+  }
+
   async requestAuth() {
     return new Promise((resolve, reject) => {
       const gdrive = this.store.getState().gdrive;
-      if (!gdrive.clientId) {
-        reject(new Error('Google Client ID is missing. Go to Settings & Sync to enter your free Google OAuth Client ID.'));
+      const clientId = gdrive.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY);
+      if (!clientId) {
+        reject(new Error('Google Client ID is missing. Please enter your Google OAuth Client ID.'));
         return;
       }
       if (!window.google || !window.google.accounts) {
@@ -385,17 +424,18 @@ class GDriveSyncService {
         return;
       }
       if (!this.tokenClient) {
-        const ok = this.initGIS(gdrive.clientId);
+        const ok = this.initGIS(clientId);
         if (!ok) {
           reject(new Error('Failed to initialize Google Auth client.'));
           return;
         }
       }
-      this.tokenClient.callback = (tokenResponse) => {
+      this.tokenClient.callback = async (tokenResponse) => {
         if (tokenResponse && tokenResponse.access_token) {
           this.accessToken = tokenResponse.access_token;
           this.isAuthorized = true;
-          this.notifyStatus({ state: 'connected', message: 'Google Connected' });
+          await this.fetchUserProfile(this.accessToken);
+          this.notifyStatus({ state: 'connected', message: `Connected (${this.userEmail || 'Google Drive'})` });
           resolve(this.accessToken);
         } else {
           reject(new Error('Google authorization cancelled by user.'));
@@ -547,9 +587,6 @@ class GDriveSyncService {
   }
 }
 
-// ==========================================
-// 4. MAIN APP CONTROLLER
-// ==========================================
 class BudgetApp {
   constructor() {
     this.store = new Store();
@@ -557,6 +594,7 @@ class BudgetApp {
     this.selectedMonth = getCurrentMonthKey();
     this.activeTab = 'dashboard';
     this.contentContainer = document.getElementById('main-content-viewport');
+    this.isAuthenticated = false;
 
     this.init();
   }
@@ -605,14 +643,14 @@ class BudgetApp {
       if (syncDot) {
         syncDot.className = 'sync-dot ' + (status.state === 'connected' || status.state === 'success' ? 'synced' : status.state === 'syncing' ? 'syncing' : '');
       }
+      this.updateHeaderProfile();
     });
 
     // 4. Quick Sync Header Button
     document.getElementById('btn-header-sync')?.addEventListener('click', () => {
-      const gdrive = this.store.getState().gdrive;
-      if (!gdrive.clientId) {
-        this.switchTab('settings');
-        this.showToast('Please set your Google OAuth Client ID first in Settings', true);
+      const clientId = this.getClientId();
+      if (!clientId) {
+        this.showLoginOverlay('Please configure your Google OAuth Client ID first');
       } else {
         this.gdriveService.pushToDrive()
           .then(() => this.showToast('Data synced to Google Drive folder!'))
@@ -620,16 +658,118 @@ class BudgetApp {
       }
     });
 
-    // 5. Initialize GIS if Client ID is configured
-    const gdrive = this.store.getState().gdrive;
-    if (gdrive && gdrive.clientId) {
+    // 5. Setup Sign Out & Lock Action
+    document.getElementById('btn-header-logout')?.addEventListener('click', () => {
+      this.gdriveService.accessToken = null;
+      this.gdriveService.isAuthorized = false;
+      this.isAuthenticated = false;
+      this.showLoginOverlay('Signed out. Please sign in again to unlock your data.');
+      this.showToast('Signed out & locked');
+    });
+
+    // 6. Setup Login Overlay Handlers
+    this.setupLoginOverlay();
+
+    // 7. Auto Initialize GIS if Client ID is configured
+    const clientId = this.getClientId();
+    if (clientId) {
       setTimeout(() => {
-        this.gdriveService.initGIS(gdrive.clientId);
-      }, 500);
+        this.gdriveService.initGIS(clientId);
+      }, 300);
     }
 
     this.setupModals();
     this.render();
+  }
+
+  getClientId() {
+    return this.store.getState().gdrive?.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
+  }
+
+  setupLoginOverlay() {
+    const overlay = document.getElementById('login-screen-overlay');
+    const clientIdInput = document.getElementById('login-client-id-input');
+    const saveClientBtn = document.getElementById('btn-save-login-client-id');
+    const googleLoginBtn = document.getElementById('btn-google-login-action');
+    const offlineBtn = document.getElementById('btn-offline-mode-action');
+    const statusMsg = document.getElementById('login-status-msg');
+
+    const currentClientId = this.getClientId();
+    if (clientIdInput) clientIdInput.value = currentClientId;
+
+    saveClientBtn?.addEventListener('click', () => {
+      const val = clientIdInput.value.trim();
+      if (val) {
+        this.store.updateGDriveConfig({ clientId: val });
+        this.gdriveService.initGIS(val);
+        this.showToast('OAuth Client ID saved permanently');
+        if (statusMsg) statusMsg.textContent = 'Client ID saved! Click "Sign in with Google" to unlock.';
+      }
+    });
+
+    googleLoginBtn?.addEventListener('click', async () => {
+      const cid = clientIdInput?.value.trim() || this.getClientId();
+      if (!cid) {
+        alert('Please enter and save your Google Cloud OAuth Client ID in the configuration box below.');
+        return;
+      }
+      try {
+        if (statusMsg) statusMsg.textContent = 'Authenticating with Google...';
+        await this.gdriveService.requestAuth();
+        if (statusMsg) statusMsg.textContent = 'Loading and syncing your Google Drive data...';
+        
+        // Auto-pull existing backup if present in Google Drive
+        try {
+          await this.gdriveService.pullFromDrive();
+          this.showToast('Welcome back! Cloud data loaded from Google Drive');
+        } catch (pullErr) {
+          console.info('No previous cloud backup found, starting fresh session:', pullErr.message);
+          // Initial push to cloud
+          try { await this.gdriveService.pushToDrive(); } catch (_) {}
+        }
+
+        this.unlockApp();
+      } catch (err) {
+        if (statusMsg) statusMsg.textContent = 'Sign-in error: ' + err.message;
+        this.showToast(err.message, true);
+      }
+    });
+
+    offlineBtn?.addEventListener('click', () => {
+      this.unlockApp();
+      this.showToast('Continuing in Offline Mode');
+    });
+
+    // Check if session was already active; otherwise show login screen
+    if (!this.isAuthenticated) {
+      this.showLoginOverlay();
+    }
+  }
+
+  showLoginOverlay(message = null) {
+    const overlay = document.getElementById('login-screen-overlay');
+    const statusMsg = document.getElementById('login-status-msg');
+    if (message && statusMsg) statusMsg.textContent = message;
+    if (overlay) overlay.classList.remove('hidden');
+  }
+
+  unlockApp() {
+    this.isAuthenticated = true;
+    const overlay = document.getElementById('login-screen-overlay');
+    if (overlay) overlay.classList.add('hidden');
+    this.updateMemberPickerOptions();
+    this.updateHeaderProfile();
+    this.render();
+  }
+
+  updateHeaderProfile() {
+    const avatar = document.getElementById('header-user-avatar');
+    const email = this.gdriveService.userEmail;
+    const name = this.gdriveService.userName || this.store.getState().profile.name || 'User';
+    if (avatar) {
+      avatar.textContent = name.charAt(0).toUpperCase();
+      avatar.title = email ? `${name} (${email})` : name;
+    }
   }
 
   updateMemberPickerOptions() {
@@ -923,11 +1063,11 @@ class BudgetApp {
                   <div style="border: 1px solid var(--md-sys-color-outline-variant); border-radius: var(--shape-corner-md); padding: 12px; background: var(--md-sys-color-surface-container-low);">
                     <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 600;">
                       <span>${card.bank} ${card.cardName}</span>
-                      <span>${formatINR(card.currentOutstanding)}</span>
+                      <span>Avail: ${formatINR(card.availableLimit !== undefined ? card.availableLimit : (card.creditLimit - (card.currentOutstanding || 0)))}</span>
                     </div>
                     <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--md-sys-color-on-surface-variant); margin-top: 4px;">
                       <span>Limit: ${formatINR(card.creditLimit, true)}</span>
-                      <span style="color: ${util > 30 ? 'var(--color-inr-red)' : 'var(--color-inr-green)'}; font-weight: 600;">${util}% used (Due ${card.dueDate}th)</span>
+                      <span style="color: ${util > 30 ? 'var(--color-inr-red)' : 'var(--color-inr-green)'}; font-weight: 600;">Dues: ${formatINR(card.currentOutstanding || 0)} (${util}% used)</span>
                     </div>
                   </div>
                 `;
@@ -1445,15 +1585,15 @@ class BudgetApp {
                     <div style="font-size: 14px; opacity: 0.9; font-weight: 500;">${card.cardName}</div>
                     <div class="cc-number">•••• •••• •••• ${card.last4 || '0000'}</div>
                     <div style="font-size: 12px; opacity: 0.9;">
-                      Outstanding: <strong style="font-size: 14px;">${formatINR(card.currentOutstanding)}</strong>
-                      <span style="font-size: 11px; opacity: 0.8;"> / ${formatINR(card.creditLimit, true)}</span>
+                      Available: <strong style="font-size: 14px; color: #fff;">${formatINR(card.availableLimit !== undefined ? card.availableLimit : (card.creditLimit - (card.currentOutstanding || 0)))}</strong>
+                      <span style="font-size: 11px; opacity: 0.8;"> / ${formatINR(card.creditLimit, true)} Limit</span>
                     </div>
                   </div>
 
                   <div class="cc-bottom">
                     <div>
-                      <div class="cc-holder-label">Billing Dates</div>
-                      <div style="font-size: 11px; font-weight: 600;">Gen: ${card.statementDate || '-'}th | Due: ${card.dueDate || '-'}th</div>
+                      <div class="cc-holder-label">Statement Date</div>
+                      <div style="font-size: 11px; font-weight: 600;">${card.statementDate ? `${card.statementDate}th of month` : 'Monthly'}</div>
                     </div>
                     <div style="display: flex; gap: 6px; align-items: center;">
                       <span class="chip" style="background: rgba(255,255,255,0.2); color: #fff; font-size: 11px;">
@@ -1961,17 +2101,17 @@ class BudgetApp {
       const cardName = document.getElementById('modal-card-name').value.trim();
       const last4 = document.getElementById('modal-card-last4').value.trim();
       const creditLimit = Number(document.getElementById('modal-card-limit').value);
-      const currentOutstanding = Number(document.getElementById('modal-card-outstanding').value);
+      const availableLimit = Number(document.getElementById('modal-card-available').value);
+      const currentOutstanding = Math.max(0, creditLimit - availableLimit);
       const statementDate = document.getElementById('modal-card-statement-date').value.trim();
-      const dueDate = document.getElementById('modal-card-due-date').value.trim();
       const cardColor = document.getElementById('modal-card-color').value;
       const memberId = document.getElementById('modal-card-member').value;
 
       if (id) {
-        this.store.updateCreditCard(id, { bank, cardName, last4, creditLimit, currentOutstanding, statementDate, dueDate, cardColor, memberId });
+        this.store.updateCreditCard(id, { bank, cardName, last4, creditLimit, availableLimit, currentOutstanding, statementDate, cardColor, memberId });
         this.showToast('Card updated');
       } else {
-        this.store.addCreditCard({ id: uid(), bank, cardName, last4, creditLimit, currentOutstanding, statementDate, dueDate, autoDebit: false, cardColor, memberId });
+        this.store.addCreditCard({ id: uid(), bank, cardName, last4, creditLimit, availableLimit, currentOutstanding, statementDate, autoDebit: false, cardColor, memberId });
         this.showToast('Card / Wallet added');
       }
       document.getElementById('modal-card').classList.remove('show');
@@ -2015,19 +2155,26 @@ class BudgetApp {
 
   toggleExpenseCardDropdown(paymentMode, selectedCardId = null) {
     const cardGroup = document.getElementById('form-group-exp-card');
+    const cardLabel = document.getElementById('modal-exp-card-label');
     const cardSelect = document.getElementById('modal-exp-card');
     if (!cardGroup || !cardSelect) return;
 
-    if (paymentMode === 'Credit Card' || paymentMode === 'Amazon Pay Wallet') {
+    if (paymentMode === 'Credit Card' || paymentMode === 'Amazon Pay Wallet' || paymentMode === 'Credit Card Bill Payment') {
       const cards = this.store.getState().creditCards || [];
+      if (cardLabel) {
+        cardLabel.textContent = paymentMode === 'Credit Card Bill Payment' 
+          ? 'Select Credit Card Being Paid / Settled' 
+          : 'Select Saved Credit Card / Wallet';
+      }
+
       if (cards.length === 0) {
         cardSelect.innerHTML = `<option value="">No saved cards/wallets found (Add in Cards tab)</option>`;
       } else {
-        // Filter or rank cards matching mode if Amazon Pay Wallet vs Credit Card
         cardSelect.innerHTML = cards.map(c => {
           const isAmazon = (c.bank || '').toLowerCase().includes('amazon') || (c.cardName || '').toLowerCase().includes('amazon') || c.cardColor === 'gradient-amazon';
           const badge = isAmazon ? '💳 Amazon Pay' : '💳 Credit Card';
-          return `<option value="${c.id}" ${selectedCardId === c.id ? 'selected' : ''}>${badge}: ${c.bank} - ${c.cardName} (${c.last4 ? `••${c.last4}` : 'Saved'})</option>`;
+          const avail = c.availableLimit !== undefined ? c.availableLimit : (c.creditLimit - (c.currentOutstanding || 0));
+          return `<option value="${c.id}" ${selectedCardId === c.id ? 'selected' : ''}>${badge}: ${c.bank} - ${c.cardName} (${c.last4 ? `••${c.last4}` : 'Saved'}) • Avail: ${formatINR(avail)}</option>`;
         }).join('');
       }
       cardGroup.style.display = 'block';
@@ -2146,9 +2293,9 @@ class BudgetApp {
       document.getElementById('modal-card-name').value = item.cardName;
       document.getElementById('modal-card-last4').value = item.last4 || '';
       document.getElementById('modal-card-limit').value = item.creditLimit;
-      document.getElementById('modal-card-outstanding').value = item.currentOutstanding;
+      const avail = item.availableLimit !== undefined ? item.availableLimit : (item.creditLimit - (item.currentOutstanding || 0));
+      document.getElementById('modal-card-available').value = avail;
       document.getElementById('modal-card-statement-date').value = item.statementDate || '';
-      document.getElementById('modal-card-due-date').value = item.dueDate || '';
       document.getElementById('modal-card-color').value = item.cardColor || 'gradient-amazon';
       if (memberSelect && item.memberId) memberSelect.value = item.memberId;
     } else {
@@ -2157,10 +2304,9 @@ class BudgetApp {
       document.getElementById('modal-card-bank').value = 'Amazon Pay';
       document.getElementById('modal-card-name').value = 'Amazon Pay Balance / ICICI';
       document.getElementById('modal-card-last4').value = '';
-      document.getElementById('modal-card-limit').value = '100000';
-      document.getElementById('modal-card-outstanding').value = '0';
+      document.getElementById('modal-card-limit').value = '500000';
+      document.getElementById('modal-card-available').value = '500000';
       document.getElementById('modal-card-statement-date').value = '20';
-      document.getElementById('modal-card-due-date').value = '09';
       document.getElementById('modal-card-color').value = 'gradient-amazon';
     }
     modal.classList.add('show');
