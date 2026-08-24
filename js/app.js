@@ -683,6 +683,11 @@ class BudgetApp {
   }
 
   getClientId() {
+    // 1. Priority to GitHub Secrets (window.APP_CONFIG.GOOGLE_CLIENT_ID)
+    if (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) {
+      return window.APP_CONFIG.GOOGLE_CLIENT_ID;
+    }
+    // 2. Next check local storage or store state
     return this.store.getState().gdrive?.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
   }
 
@@ -697,6 +702,15 @@ class BudgetApp {
     const currentClientId = this.getClientId();
     if (clientIdInput) clientIdInput.value = currentClientId;
 
+    // If client ID is injected automatically via GitHub Secrets, hide manual config box
+    const configDetails = overlay?.querySelector('details');
+    if (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID && configDetails) {
+      configDetails.style.display = 'none';
+      if (statusMsg) {
+        statusMsg.textContent = 'Ready! Click below to sign in with your Google account.';
+      }
+    }
+
     saveClientBtn?.addEventListener('click', () => {
       const val = clientIdInput.value.trim();
       if (val) {
@@ -708,7 +722,7 @@ class BudgetApp {
     });
 
     googleLoginBtn?.addEventListener('click', async () => {
-      const cid = clientIdInput?.value.trim() || this.getClientId();
+      const cid = this.getClientId() || clientIdInput?.value.trim();
       if (!cid) {
         alert('Please enter and save your Google Cloud OAuth Client ID in the configuration box below.');
         return;
