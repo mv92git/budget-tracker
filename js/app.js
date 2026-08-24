@@ -13,11 +13,12 @@ const formatINR = (amount, compact = false) => {
     if (absNum >= 100000) return `${sign}₹${(absNum / 100000).toFixed(2)} L`;
     if (absNum >= 1000) return `${sign}₹${(absNum / 1000).toFixed(1)} K`;
   }
+  const hasDecimals = num % 1 !== 0;
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
     maximumFractionDigits: 2,
-    minimumFractionDigits: 0
+    minimumFractionDigits: hasDecimals ? 2 : 0
   }).format(num);
 };
 
@@ -1287,83 +1288,142 @@ class BudgetApp {
   // --- 3. INVESTMENTS VIEW ---
   renderInvestments() {
     const state = this.store.getState();
-    const investments = (state.investments || []).filter(i => i.month === this.selectedMonth);
     const allInvestments = state.investments || [];
+    const monthInvestments = allInvestments.filter(i => i.month === this.selectedMonth);
     const categories = state.categories.investments;
 
-    const monthlyContribution = investments.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-    const totalPortfolioEst = allInvestments.reduce((sum, item) => sum + Number(item.portfolioValue || item.amount || 0), 0);
+    // Monthly SIP / Inflow total for selected month
+    const totalMonthlySIP = monthInvestments.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    
+    // Total Cumulative Asset Value across all holdings (taking latest portfolioValue per holding/asset)
+    const totalPortfolioEst = allInvestments.reduce((sum, item) => {
+      const val = (item.portfolioValue !== null && item.portfolioValue !== undefined && item.portfolioValue !== '')
+        ? Number(item.portfolioValue)
+        : Number(item.amount || 0);
+      return sum + val;
+    }, 0);
+
+    // Group assets by category for asset allocation overview
+    const assetAllocation = {};
+    allInvestments.forEach(item => {
+      const val = (item.portfolioValue !== null && item.portfolioValue !== undefined && item.portfolioValue !== '')
+        ? Number(item.portfolioValue)
+        : Number(item.amount || 0);
+      assetAllocation[item.type] = (assetAllocation[item.type] || 0) + val;
+    });
 
     this.contentContainer.innerHTML = `
       <div class="section-header">
         <div>
-          <h1 class="page-title">Investments & Wealth Tracker</h1>
-          <p class="page-subtitle">Monthly SIPs, Mutual Funds, Direct Equity, PPF, NPS & Sovereign Gold for ${formatMonthYear(this.selectedMonth)}</p>
+          <h1 class="page-title">Investments & Wealth Portfolio</h1>
+          <p class="page-subtitle">Segregated Asset Corpus vs Monthly SIPs with live auto-calculations for <strong>${formatMonthYear(this.selectedMonth)}</strong></p>
         </div>
         <div style="display: flex; gap: 8px;">
           <button class="btn btn-primary" id="btn-add-investment-modal">
-            <span class="material-symbols-rounded">add</span> Add Investment Entry
+            <span class="material-symbols-rounded">add</span> Add Investment / Asset
           </button>
         </div>
       </div>
 
+      <!-- Segregated Wealth KPI Summary Cards -->
       <div class="kpi-grid">
-        <div class="kpi-card kpi-green">
-          <div class="kpi-header">
-            <span class="kpi-label">Invested This Month</span>
-            <div class="kpi-icon"><span class="material-symbols-rounded">savings</span></div>
-          </div>
-          <div class="kpi-value">${formatINR(monthlyContribution)}</div>
-          <div class="kpi-subtext">SIP & Monthly Inflow</div>
-        </div>
-
         <div class="kpi-card kpi-blue">
           <div class="kpi-header">
-            <span class="kpi-label">Total Portfolio Asset Value</span>
+            <span class="kpi-label">Total Asset Valuation (Corpus)</span>
             <div class="kpi-icon"><span class="material-symbols-rounded">account_balance</span></div>
           </div>
-          <div class="kpi-value">${formatINR(totalPortfolioEst, true)}</div>
-          <div class="kpi-subtext">Estimated Corpus</div>
+          <div class="kpi-value">${formatINR(totalPortfolioEst)}</div>
+          <div class="kpi-subtext">${formatINR(totalPortfolioEst, true)} Total Net Wealth</div>
+        </div>
+
+        <div class="kpi-card kpi-green">
+          <div class="kpi-header">
+            <span class="kpi-label">Monthly SIP Inflow (${formatMonthYear(this.selectedMonth)})</span>
+            <div class="kpi-icon"><span class="material-symbols-rounded">savings</span></div>
+          </div>
+          <div class="kpi-value">${formatINR(totalMonthlySIP)}</div>
+          <div class="kpi-subtext">Active investments this month</div>
         </div>
 
         <div class="kpi-card kpi-purple">
           <div class="kpi-header">
-            <span class="kpi-label">Active Investment Streams</span>
+            <span class="kpi-label">Total Holdings & Assets</span>
             <div class="kpi-icon"><span class="material-symbols-rounded">pie_chart</span></div>
           </div>
-          <div class="kpi-value">${investments.length}</div>
-          <div class="kpi-subtext">SIPs & Deposits this month</div>
+          <div class="kpi-value">${allInvestments.length}</div>
+          <div class="kpi-subtext">${monthInvestments.length} active in ${formatMonthYear(this.selectedMonth)}</div>
         </div>
       </div>
 
+      <!-- Asset Allocation Meter -->
+      ${totalPortfolioEst > 0 ? `
+        <div class="card-panel" style="padding: 16px 20px; margin-bottom: 20px; background: var(--md-sys-color-surface-container-low);">
+          <div style="font-size: 13px; font-weight: 700; color: var(--md-sys-color-on-surface); margin-bottom: 10px; display: flex; justify-content: space-between;">
+            <span>Asset Class Allocation Breakdown</span>
+            <span>Total: ${formatINR(totalPortfolioEst)}</span>
+          </div>
+          <div style="display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; margin-bottom: 12px;">
+            ${Object.keys(assetAllocation).map(type => {
+              const cat = categories.find(c => c.id === type) || { color: '#1a73e8' };
+              const pct = ((assetAllocation[type] / totalPortfolioEst) * 100).toFixed(1);
+              return `<div style="width: ${pct}%; background-color: ${cat.color};" title="${type}: ${pct}% (${formatINR(assetAllocation[type])})"></div>`;
+            }).join('')}
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px;">
+            ${Object.keys(assetAllocation).map(type => {
+              const cat = categories.find(c => c.id === type) || { name: type, color: '#1a73e8' };
+              const pct = ((assetAllocation[type] / totalPortfolioEst) * 100).toFixed(1);
+              return `
+                <div style="display: flex; align-items: center; gap: 6px;">
+                  <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background-color: ${cat.color};"></span>
+                  <span style="font-weight: 500;">${cat.name}:</span>
+                  <strong style="color: var(--md-sys-color-on-surface);">${formatINR(assetAllocation[type])} (${pct}%)</strong>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      <!-- Detailed Segregated Table -->
       <div class="card-panel" style="padding: 0; overflow: hidden;">
-        ${investments.length === 0 ? `
+        <div style="padding: 16px 20px; border-bottom: 1px solid var(--md-sys-color-outline-variant); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <div style="font-size: 16px; font-weight: 700; color: var(--md-sys-color-on-surface);">Portfolio Holdings & Monthly Inflows</div>
+            <div style="font-size: 12px; color: var(--md-sys-color-on-surface-variant);">Monthly SIP Inflow is tagged to the chosen budget month, while Total Asset Value tracks overall wealth.</div>
+          </div>
+        </div>
+
+        ${allInvestments.length === 0 ? `
           <div class="empty-state">
             <span class="material-symbols-rounded">trending_up</span>
-            <div class="empty-title">No investments recorded for this month</div>
-            <p>Track your Mutual Fund SIPs, Stocks, PPF or NPS contributions.</p>
+            <div class="empty-title">No investment or asset records found</div>
+            <p>Add your Mutual Fund SIPs, Stocks, PPF, EPF, NPS, Fixed Deposits or Real Estate holdings.</p>
           </div>
         ` : `
           <div class="table-responsive">
             <table class="m3-table">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Investment Name</th>
+                  <th>Holding / Asset Name</th>
                   <th>Asset Type</th>
                   <th>Platform / Broker</th>
-                  <th style="text-align: right;">Portfolio Value</th>
-                  <th style="text-align: right;">Monthly Inflow</th>
+                  <th>Target Month</th>
+                  <th style="text-align: right;">Monthly Inflow / SIP (₹)</th>
+                  <th style="text-align: right;">Total Asset Value (₹)</th>
                   <th style="text-align: center;">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                ${investments.map(item => {
+                ${allInvestments.map(item => {
                   const cat = categories.find(c => c.id === item.type) || { name: item.type, icon: 'trending_up', color: '#1e8e3e' };
+                  const isCurrentMonth = item.month === this.selectedMonth;
                   return `
-                    <tr>
-                      <td style="white-space: nowrap; font-weight: 500;">${formatDateIN(item.date)}</td>
-                      <td style="font-weight: 600;">${item.name}</td>
+                    <tr style="${isCurrentMonth ? 'background-color: rgba(66, 133, 244, 0.04);' : ''}">
+                      <td style="font-weight: 600;">
+                        <div>${item.name}</div>
+                        <div style="font-size: 11px; color: var(--md-sys-color-on-surface-variant); font-weight: normal;">${formatDateIN(item.date)}</div>
+                      </td>
                       <td>
                         <span class="chip" style="background-color: ${cat.color}15; color: ${cat.color}; font-weight: 600;">
                           <span class="material-symbols-rounded" style="font-size: 14px;">${cat.icon}</span>
@@ -1371,17 +1431,22 @@ class BudgetApp {
                         </span>
                       </td>
                       <td><span class="chip chip-neutral">${item.platform || 'Direct'}</span></td>
-                      <td style="text-align: right; color: var(--md-sys-color-on-surface-variant); font-size: 13px;">
-                        ${item.portfolioValue ? formatINR(item.portfolioValue) : '-'}
+                      <td>
+                        <span class="chip ${isCurrentMonth ? 'chip-success' : 'chip-neutral'}" style="font-size: 11px;">
+                          ${item.month ? formatMonthYear(item.month) : formatMonthYear(this.selectedMonth)}
+                        </span>
                       </td>
-                      <td style="text-align: right; font-weight: 700; color: var(--color-inr-green); font-size: 15px;">
-                        +${formatINR(item.amount)}
+                      <td style="text-align: right; font-weight: 700; color: var(--color-inr-green); font-size: 14px;">
+                        ${item.amount ? `+${formatINR(item.amount)}` : '-'}
+                      </td>
+                      <td style="text-align: right; font-weight: 700; color: var(--color-inr-blue); font-size: 15px;">
+                        ${item.portfolioValue ? formatINR(item.portfolioValue) : (item.amount ? formatINR(item.amount) : '-')}
                       </td>
                       <td style="text-align: center; white-space: nowrap;">
-                        <button class="btn-icon btn-edit-investment" data-id="${item.id}" title="Edit">
+                        <button class="btn-icon btn-edit-investment" data-id="${item.id}" title="Edit Holding">
                           <span class="material-symbols-rounded" style="font-size: 18px;">edit</span>
                         </button>
-                        <button class="btn-icon btn-delete-investment" data-id="${item.id}" title="Delete">
+                        <button class="btn-icon btn-delete-investment" data-id="${item.id}" title="Delete Holding">
                           <span class="material-symbols-rounded" style="font-size: 18px; color: var(--md-sys-color-error);">delete</span>
                         </button>
                       </td>
@@ -1389,6 +1454,18 @@ class BudgetApp {
                   `;
                 }).join('')}
               </tbody>
+              <tfoot>
+                <tr style="background: var(--md-sys-color-surface-container); font-weight: 700;">
+                  <td colspan="4">Total Portfolio Auto-Sum</td>
+                  <td style="text-align: right; color: var(--color-inr-green); font-size: 15px;">
+                    ${formatINR(allInvestments.reduce((sum, i) => sum + Number(i.amount || 0), 0))}
+                  </td>
+                  <td style="text-align: right; color: var(--color-inr-blue); font-size: 16px;">
+                    ${formatINR(totalPortfolioEst)}
+                  </td>
+                  <td></td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         `}
@@ -2079,12 +2156,26 @@ class BudgetApp {
       const title = document.getElementById('modal-exp-title').value.trim();
       const amount = Number(document.getElementById('modal-exp-amount').value);
       const categoryId = document.getElementById('modal-exp-category').value;
+      const monthInput = document.getElementById('modal-exp-month').value;
       const date = document.getElementById('modal-exp-date').value || new Date().toISOString().slice(0, 10);
+      const month = monthInput || date.slice(0, 7) || this.selectedMonth;
       const paymentMode = document.getElementById('modal-exp-mode').value;
       const cardId = document.getElementById('modal-exp-card')?.value || null;
       const memberId = document.getElementById('modal-exp-member').value;
       const notes = document.getElementById('modal-exp-notes').value.trim();
-      const month = date.slice(0, 7);
+
+      // If category is credit card bill payment and a card is mapped, auto-update the credit card's available limit / dues
+      if (categoryId === 'cc_bill_payment' && cardId) {
+        const card = this.store.getState().creditCards.find(c => c.id === cardId);
+        if (card) {
+          const newAvail = Math.min(Number(card.creditLimit || 0), Number(card.availableLimit || 0) + amount);
+          const newOutstanding = Math.max(0, Number(card.creditLimit || 0) - newAvail);
+          this.store.updateCreditCard(cardId, {
+            availableLimit: newAvail,
+            currentOutstanding: newOutstanding
+          });
+        }
+      }
 
       if (id) {
         this.store.updateExpense(id, { title, amount, categoryId, date, paymentMode, cardId, memberId, notes, month });
@@ -2097,10 +2188,26 @@ class BudgetApp {
       this.refreshCurrentView();
     });
 
+    // Category change in expense modal (auto-show card selector if Credit Card Bill Payment is selected)
+    const expCatSelect = document.getElementById('modal-exp-category');
+    expCatSelect?.addEventListener('change', () => {
+      if (expCatSelect.value === 'cc_bill_payment') {
+        this.toggleExpenseCardDropdown('Credit Card Bill Payment');
+      } else {
+        const currentMode = document.getElementById('modal-exp-mode').value;
+        this.toggleExpenseCardDropdown(currentMode);
+      }
+    });
+
     // Payment mode change in expense modal
     const expModeSelect = document.getElementById('modal-exp-mode');
     expModeSelect?.addEventListener('change', () => {
-      this.toggleExpenseCardDropdown(expModeSelect.value);
+      const currentCat = document.getElementById('modal-exp-category').value;
+      if (currentCat === 'cc_bill_payment') {
+        this.toggleExpenseCardDropdown('Credit Card Bill Payment');
+      } else {
+        this.toggleExpenseCardDropdown(expModeSelect.value);
+      }
     });
 
     // Investment Form
@@ -2109,11 +2216,12 @@ class BudgetApp {
       const id = document.getElementById('modal-inv-id').value;
       const name = document.getElementById('modal-inv-name').value.trim();
       const type = document.getElementById('modal-inv-type').value;
-      const amount = Number(document.getElementById('modal-inv-amount').value);
+      const amount = Number(document.getElementById('modal-inv-amount').value) || 0;
       const portfolioValue = Number(document.getElementById('modal-inv-portfolio').value) || null;
       const platform = document.getElementById('modal-inv-platform').value.trim();
+      const monthInput = document.getElementById('modal-inv-month').value;
       const date = document.getElementById('modal-inv-date').value || new Date().toISOString().slice(0, 10);
-      const month = date.slice(0, 7);
+      const month = monthInput || date.slice(0, 7) || this.selectedMonth;
 
       if (id) {
         this.store.updateInvestment(id, { name, type, amount, portfolioValue, platform, date, month });
@@ -2258,10 +2366,17 @@ class BudgetApp {
       document.getElementById('modal-exp-title').value = item.title;
       document.getElementById('modal-exp-amount').value = item.amount;
       document.getElementById('modal-exp-category').value = item.categoryId;
+      document.getElementById('modal-exp-month').value = item.month || item.date?.slice(0, 7) || this.selectedMonth;
       document.getElementById('modal-exp-date').value = item.date;
       const mode = item.paymentMode || 'UPI';
       document.getElementById('modal-exp-mode').value = mode;
-      this.toggleExpenseCardDropdown(mode, item.cardId);
+      
+      if (item.categoryId === 'cc_bill_payment') {
+        this.toggleExpenseCardDropdown('Credit Card Bill Payment', item.cardId);
+      } else {
+        this.toggleExpenseCardDropdown(mode, item.cardId);
+      }
+
       if (memberSelect && item.memberId) memberSelect.value = item.memberId;
       document.getElementById('modal-exp-notes').value = item.notes || '';
     } else {
@@ -2269,6 +2384,8 @@ class BudgetApp {
       document.getElementById('modal-exp-id').value = '';
       document.getElementById('modal-exp-title').value = '';
       document.getElementById('modal-exp-amount').value = '';
+      document.getElementById('modal-exp-category').value = 'rent';
+      document.getElementById('modal-exp-month').value = this.selectedMonth;
       document.getElementById('modal-exp-date').value = new Date().toISOString().slice(0, 10);
       document.getElementById('modal-exp-mode').value = 'UPI';
       this.toggleExpenseCardDropdown('UPI');
@@ -2288,9 +2405,10 @@ class BudgetApp {
       document.getElementById('modal-inv-id').value = item.id;
       document.getElementById('modal-inv-name').value = item.name;
       document.getElementById('modal-inv-type').value = item.type;
-      document.getElementById('modal-inv-amount').value = item.amount;
+      document.getElementById('modal-inv-amount').value = item.amount || '';
       document.getElementById('modal-inv-portfolio').value = item.portfolioValue || '';
       document.getElementById('modal-inv-platform').value = item.platform || '';
+      document.getElementById('modal-inv-month').value = item.month || item.date?.slice(0, 7) || this.selectedMonth;
       document.getElementById('modal-inv-date').value = item.date;
     } else {
       document.getElementById('modal-inv-modal-title').textContent = 'Add SIP / Investment Record';
@@ -2299,6 +2417,7 @@ class BudgetApp {
       document.getElementById('modal-inv-amount').value = '';
       document.getElementById('modal-inv-portfolio').value = '';
       document.getElementById('modal-inv-platform').value = 'Zerodha / Groww';
+      document.getElementById('modal-inv-month').value = this.selectedMonth;
       document.getElementById('modal-inv-date').value = new Date().toISOString().slice(0, 10);
     }
     modal.classList.add('show');

@@ -215,7 +215,7 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="modal-exp-amount">Amount (₹)</label>
-            <input type="number" id="modal-exp-amount" class="form-input" placeholder="0" required min="1">
+            <input type="number" id="modal-exp-amount" class="form-input" placeholder="0.00" required step="any" min="0.01">
           </div>
           <div class="form-group">
             <label class="form-label" for="modal-exp-category">Category</label>
@@ -225,20 +225,30 @@
 
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="modal-exp-date">Date</label>
+            <label class="form-label" for="modal-exp-month">Expense Month (Target Budget Month)</label>
+            <input type="month" id="modal-exp-month" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-exp-date">Actual Transaction Date</label>
             <input type="date" id="modal-exp-date" class="form-input" required>
           </div>
+        </div>
+
+        <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="modal-exp-mode">Payment Mode</label>
             <select id="modal-exp-mode" class="form-select">
               <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
               <option value="Amazon Pay Wallet">Amazon Pay Wallet</option>
               <option value="Credit Card">Credit Card</option>
-              <option value="Credit Card Bill Payment">Credit Card Bill Payment</option>
               <option value="NetBanking">NetBanking / NEFT</option>
               <option value="Debit Card">Debit Card</option>
               <option value="Cash">Cash</option>
             </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-exp-member">Family Member</label>
+            <select id="modal-exp-member" class="form-select"></select>
           </div>
         </div>
 
@@ -247,15 +257,9 @@
           <select id="modal-exp-card" class="form-select"></select>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="modal-exp-member">Family Member</label>
-            <select id="modal-exp-member" class="form-select"></select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="modal-exp-notes">Notes / Reference</label>
-            <input type="text" id="modal-exp-notes" class="form-input" placeholder="e.g. Paid via Amazon Pay">
-          </div>
+        <div class="form-group">
+          <label class="form-label" for="modal-exp-notes">Notes / Reference</label>
+          <input type="text" id="modal-exp-notes" class="form-input" placeholder="e.g. Paid bill on salary day / Amazon Pay">
         </div>
 
         <div class="modal-footer">
@@ -287,25 +291,31 @@
             <select id="modal-inv-type" class="form-select"></select>
           </div>
           <div class="form-group">
-            <label class="form-label" for="modal-inv-amount">Monthly Inflow (₹)</label>
-            <input type="number" id="modal-inv-amount" class="form-input" placeholder="0" required min="1">
+            <label class="form-label" for="modal-inv-amount">Monthly Inflow / SIP (₹)</label>
+            <input type="number" id="modal-inv-amount" class="form-input" placeholder="0.00" step="any" min="0">
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label class="form-label" for="modal-inv-portfolio">Total Portfolio Value (₹, Optional)</label>
-            <input type="number" id="modal-inv-portfolio" class="form-input" placeholder="Current total holding value">
+            <label class="form-label" for="modal-inv-portfolio">Total Asset / Portfolio Value (₹)</label>
+            <input type="number" id="modal-inv-portfolio" class="form-input" placeholder="0.00" step="any" min="0">
           </div>
           <div class="form-group">
             <label class="form-label" for="modal-inv-platform">Broker / Platform</label>
-            <input type="text" id="modal-inv-platform" class="form-input" placeholder="Zerodha, Groww, SBI">
+            <input type="text" id="modal-inv-platform" class="form-input" placeholder="Zerodha, Groww, SBI, NPS CRA">
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="modal-inv-date">Date</label>
-          <input type="date" id="modal-inv-date" class="form-input">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-inv-month">Target Month</label>
+            <input type="month" id="modal-inv-month" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-inv-date">Date</label>
+            <input type="date" id="modal-inv-date" class="form-input">
+          </div>
         </div>
 
         <div class="modal-footer">
@@ -345,11 +355,11 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="modal-ins-sum">Sum Insured (₹)</label>
-            <input type="number" id="modal-ins-sum" class="form-input" placeholder="e.g. 2500000" required>
+            <input type="number" id="modal-ins-sum" class="form-input" placeholder="e.g. 2500000" step="any" required>
           </div>
           <div class="form-group">
             <label class="form-label" for="modal-ins-premium">Premium Amount (₹)</label>
-            <input type="number" id="modal-ins-premium" class="form-input" placeholder="e.g. 22000" required>
+            <input type="number" id="modal-ins-premium" class="form-input" placeholder="e.g. 22000.50" step="any" required>
           </div>
         </div>
 
@@ -401,11 +411,11 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="modal-card-limit">Total Credit Limit (₹)</label>
-            <input type="number" id="modal-card-limit" class="form-input" placeholder="e.g. 500000" required>
+            <input type="number" id="modal-card-limit" class="form-input" placeholder="e.g. 500000" step="any" required>
           </div>
           <div class="form-group">
             <label class="form-label" for="modal-card-available">Available Limit (₹)</label>
-            <input type="number" id="modal-card-available" class="form-input" placeholder="e.g. 478964" required>
+            <input type="number" id="modal-card-available" class="form-input" placeholder="e.g. 478964.50" step="any" required>
           </div>
         </div>
 
@@ -463,7 +473,7 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label" for="modal-bill-amount">Amount (₹)</label>
-            <input type="number" id="modal-bill-amount" class="form-input" placeholder="1179" required min="1">
+            <input type="number" id="modal-bill-amount" class="form-input" placeholder="1179.00" step="any" required min="0.01">
           </div>
           <div class="form-group">
             <label class="form-label" for="modal-bill-category">Category</label>
@@ -502,12 +512,12 @@
 
         <div class="form-group">
           <label class="form-label" for="modal-target-income">Estimated Monthly Net Inflow / Income (₹)</label>
-          <input type="number" id="modal-target-income" class="form-input" required>
+          <input type="number" id="modal-target-income" class="form-input" step="any" required>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="modal-target-budget-limit">Monthly Expense Budget Ceiling (₹)</label>
-          <input type="number" id="modal-target-budget-limit" class="form-input" required>
+          <input type="number" id="modal-target-budget-limit" class="form-input" step="any" required>
         </div>
 
         <div class="modal-footer">
