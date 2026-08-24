@@ -97,6 +97,8 @@ const DEFAULT_CATEGORIES = {
 
 // Client ID Storage Key (stored safely and independently in browser localStorage)
 const CLIENT_ID_STORAGE_KEY = 'm3_budget_gdrive_client_id';
+const AUTH_TOKEN_STORAGE_KEY = 'm3_budget_gdrive_token_v1';
+const AUTH_USER_STORAGE_KEY = 'm3_budget_gdrive_user_v1';
 
 const getInitialData = () => {
   const savedClientId = localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
@@ -352,10 +354,19 @@ class GDriveSyncService {
   constructor(store) {
     this.store = store;
     this.tokenClient = null;
-    this.accessToken = null;
-    this.isAuthorized = false;
-    this.userEmail = null;
-    this.userName = null;
+    this.accessToken = localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || null;
+    this.isAuthorized = !!this.accessToken;
+    
+    // Load saved user info
+    try {
+      const savedUser = JSON.parse(localStorage.getItem(AUTH_USER_STORAGE_KEY) || '{}');
+      this.userEmail = savedUser.email || null;
+      this.userName = savedUser.name || null;
+    } catch (_) {
+      this.userEmail = null;
+      this.userName = null;
+    }
+    
     this.syncStatusListeners = [];
   }
 
@@ -382,6 +393,7 @@ class GDriveSyncService {
           if (tokenResponse && tokenResponse.access_token) {
             this.accessToken = tokenResponse.access_token;
             this.isAuthorized = true;
+            localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, this.accessToken);
             await this.fetchUserProfile(this.accessToken);
             this.notifyStatus({ state: 'connected', message: `Connected (${this.userEmail || 'Google Drive'})` });
           } else {
@@ -405,6 +417,7 @@ class GDriveSyncService {
         const profile = await res.json();
         this.userEmail = profile.email;
         this.userName = profile.name;
+        localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify({ email: this.userEmail, name: this.userName }));
       }
     } catch (e) {
       console.warn('Could not fetch user profile details', e);
@@ -414,7 +427,7 @@ class GDriveSyncService {
   async requestAuth() {
     return new Promise((resolve, reject) => {
       const gdrive = this.store.getState().gdrive;
-      const clientId = gdrive.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY);
+      const clientId = gdrive.clientId || localStorage.getItem(CLIENT_ID_STORAGE_KEY) || (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID);
       if (!clientId) {
         reject(new Error('Google Client ID is missing. Please enter your Google OAuth Client ID.'));
         return;
@@ -434,6 +447,7 @@ class GDriveSyncService {
         if (tokenResponse && tokenResponse.access_token) {
           this.accessToken = tokenResponse.access_token;
           this.isAuthorized = true;
+          localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, this.accessToken);
           await this.fetchUserProfile(this.accessToken);
           this.notifyStatus({ state: 'connected', message: `Connected (${this.userEmail || 'Google Drive'})` });
           resolve(this.accessToken);
@@ -443,6 +457,15 @@ class GDriveSyncService {
       };
       this.tokenClient.requestAccessToken({ prompt: '' });
     });
+  }
+
+  clearAuth() {
+    this.accessToken = null;
+    this.isAuthorized = false;
+    this.userEmail = null;
+    this.userName = null;
+    localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    localStorage.removeItem(AUTH_USER_STORAGE_KEY);
   }
 
   async ensureToken() {
@@ -594,7 +617,9 @@ class BudgetApp {
     this.selectedMonth = getCurrentMonthKey();
     this.activeTab = 'dashboard';
     this.contentContainer = document.getElementById('main-content-viewport');
-    this.isAuthenticated = false;
+    
+    // Persistent auth state check
+    this.isAuthenticated = this.gdriveService.isAuthorized;
 
     this.init();
   }
@@ -660,11 +685,11 @@ class BudgetApp {
 
     // 5. Setup Sign Out & Lock Action
     document.getElementById('btn-header-logout')?.addEventListener('click', () => {
-      this.gdriveService.accessToken = null;
-      this.gdriveService.isAuthorized = false;
+      this.gdriveService.clearAuth();
       this.isAuthenticated = false;
       this.showLoginOverlay('Signed out. Please sign in again to unlock your data.');
       this.showToast('Signed out & locked');
+      this.updateHeaderProfile();
     });
 
     // 6. Setup Login Overlay Handlers
@@ -676,6 +701,19 @@ class BudgetApp {
       setTimeout(() => {
         this.gdriveService.initGIS(clientId);
       }, 300);
+    }
+
+    // 8. If already authenticated from previous session, restore profile & background sync
+    if (this.isAuthenticated) {
+      this.unlockApp();
+      // Optional gentle background pull from Google Drive
+      setTimeout(() => {
+        this.gdriveService.pullFromDrive()
+          .then(() => {
+            this.render();
+          })
+          .catch(e => console.info('Background sync check:', e.message));
+      }, 1000);
     }
 
     this.setupModals();
