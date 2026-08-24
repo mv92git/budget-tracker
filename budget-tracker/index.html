@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Indian Rupee Monthly Budget & Wealth Tracker (₹)</title>
+  <meta name="description" content="Modern Material Design 3 monthly budget app to track Indian house expenses, SIP investments, insurance policies, credit cards, and bills with Google Drive sync.">
+
+  <!-- Google Fonts: Roboto & Google Material Symbols -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+
+  <!-- App Stylesheets -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+
+  <!-- Google Identity Services client script for client-side OAuth -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Desktop Navigation Rail (Google MD3 Inspired) -->
+    <aside class="nav-rail">
+      <div class="brand-header">
+        <div class="brand-logo">₹</div>
+        <div>
+          <div class="brand-title">RupeeTrack</div>
+          <div class="brand-subtitle">Smart Wealth & Living</div>
+        </div>
+      </div>
+
+      <ul class="nav-links">
+        <li>
+          <a class="nav-item active" data-tab="dashboard" id="nav-dashboard">
+            <span class="material-symbols-rounded">dashboard</span>
+            <span>Dashboard</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav-item" data-tab="expenses" id="nav-expenses">
+            <span class="material-symbols-rounded">receipt_long</span>
+            <span>House Expenses</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav-item" data-tab="investments" id="nav-investments">
+            <span class="material-symbols-rounded">trending_up</span>
+            <span>Investments & SIP</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav-item" data-tab="insurance" id="nav-insurance">
+            <span class="material-symbols-rounded">shield</span>
+            <span>Insurance</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav-item" data-tab="cards-bills" id="nav-cards-bills">
+            <span class="material-symbols-rounded">credit_card</span>
+            <span>Cards & Bills</span>
+          </a>
+        </li>
+        <li>
+          <a class="nav-item" data-tab="settings" id="nav-settings">
+            <span class="material-symbols-rounded">settings</span>
+            <span>Settings & Sync</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="nav-footer">
+        <div style="font-size: 11px; color: var(--md-sys-color-on-surface-variant); text-align: center;">
+          Zero Backend • Client-side 100%
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+      <!-- Top App Bar -->
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <div class="month-selector-group">
+            <span class="material-symbols-rounded" style="font-size: 18px; color: var(--md-sys-color-primary);">calendar_month</span>
+            <input type="month" id="global-month-picker" aria-label="Select Budget Month">
+          </div>
+        </div>
+
+        <div class="top-bar-right">
+          <button class="btn-sync-status" id="btn-header-sync" title="Sync with Google Drive">
+            <span class="sync-dot" id="global-sync-dot"></span>
+            <span id="global-sync-text">Google Drive Sync</span>
+            <span class="material-symbols-rounded" style="font-size: 16px;">sync</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Page Viewport -->
+      <main class="content-area" id="main-content-viewport">
+        <!-- Injected via app.js router -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar (RWD for Mobile/Tablets) -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <a class="mobile-nav-item active" data-tab="dashboard">
+      <span class="material-symbols-rounded">dashboard</span>
+      <span>Home</span>
+    </a>
+    <a class="mobile-nav-item" data-tab="expenses">
+      <span class="material-symbols-rounded">receipt_long</span>
+      <span>Expenses</span>
+    </a>
+    <a class="mobile-nav-item" data-tab="investments">
+      <span class="material-symbols-rounded">trending_up</span>
+      <span>Invest</span>
+    </a>
+    <a class="mobile-nav-item" data-tab="insurance">
+      <span class="material-symbols-rounded">shield</span>
+      <span>Insurance</span>
+    </a>
+    <a class="mobile-nav-item" data-tab="cards-bills">
+      <span class="material-symbols-rounded">credit_card</span>
+      <span>Cards</span>
+    </a>
+    <a class="mobile-nav-item" data-tab="settings">
+      <span class="material-symbols-rounded">settings</span>
+      <span>Sync</span>
+    </a>
+  </nav>
+
+  <!-- Modals Container -->
+  
+  <!-- 1. Expense Modal -->
+  <div class="modal-backdrop" id="modal-expense">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-exp-modal-title">Add House / Living Expense</h2>
+        <button class="btn-icon btn-close-modal" type="button"><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <form id="form-expense-modal">
+        <input type="hidden" id="modal-exp-id">
+        
+        <div class="form-group">
+          <label class="form-label" for="modal-exp-title">Expense Description</label>
+          <input type="text" id="modal-exp-title" class="form-input" placeholder="e.g. Monthly Grocery / Cook Salary" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-exp-amount">Amount (₹)</label>
+            <input type="number" id="modal-exp-amount" class="form-input" placeholder="0" required min="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-exp-category">Category</label>
+            <select id="modal-exp-category" class="form-select"></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-exp-date">Date</label>
+            <input type="date" id="modal-exp-date" class="form-input" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-exp-mode">Payment Mode</label>
+            <select id="modal-exp-mode" class="form-select">
+              <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+              <option value="Credit Card">Credit Card</option>
+              <option value="NetBanking">NetBanking / NEFT</option>
+              <option value="Debit Card">Debit Card</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modal-exp-notes">Notes / Bill Reference (Optional)</label>
+          <input type="text" id="modal-exp-notes" class="form-input" placeholder="e.g. Paid via HDFC Regalia">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Investment Modal -->
+  <div class="modal-backdrop" id="modal-investment">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-inv-modal-title">Add SIP / Investment Record</h2>
+        <button class="btn-icon btn-close-modal" type="button"><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <form id="form-investment-modal">
+        <input type="hidden" id="modal-inv-id">
+
+        <div class="form-group">
+          <label class="form-label" for="modal-inv-name">Fund / Asset Name</label>
+          <input type="text" id="modal-inv-name" class="form-input" placeholder="e.g. Parag Parikh Flexi Cap SIP" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-inv-type">Asset Type</label>
+            <select id="modal-inv-type" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-inv-amount">Monthly Inflow (₹)</label>
+            <input type="number" id="modal-inv-amount" class="form-input" placeholder="0" required min="1">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-inv-portfolio">Total Portfolio Value (₹, Optional)</label>
+            <input type="number" id="modal-inv-portfolio" class="form-input" placeholder="Current total holding value">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-inv-platform">Broker / Platform</label>
+            <input type="text" id="modal-inv-platform" class="form-input" placeholder="Zerodha, Groww, SBI">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modal-inv-date">Date</label>
+          <input type="date" id="modal-inv-date" class="form-input">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Investment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Insurance Modal -->
+  <div class="modal-backdrop" id="modal-insurance">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-ins-modal-title">Add Insurance Policy</h2>
+        <button class="btn-icon btn-close-modal" type="button"><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <form id="form-insurance-modal">
+        <input type="hidden" id="modal-ins-id">
+
+        <div class="form-group">
+          <label class="form-label" for="modal-ins-name">Policy / Plan Name</label>
+          <input type="text" id="modal-ins-name" class="form-input" placeholder="e.g. HDFC Ergo Optima Secure" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-ins-type">Insurance Type</label>
+            <select id="modal-ins-type" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-ins-provider">Insurance Company</label>
+            <input type="text" id="modal-ins-provider" class="form-input" placeholder="HDFC ERGO, Max Life, Star Health">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-ins-sum">Sum Insured (₹)</label>
+            <input type="number" id="modal-ins-sum" class="form-input" placeholder="e.g. 2500000" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-ins-premium">Premium Amount (₹)</label>
+            <input type="number" id="modal-ins-premium" class="form-input" placeholder="e.g. 22000" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-ins-renewal">Next Renewal Date</label>
+            <input type="date" id="modal-ins-renewal" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-ins-number">Policy Number (Optional)</label>
+            <input type="text" id="modal-ins-number" class="form-input" placeholder="Policy #">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modal-ins-notes">Notes / Coverage Info</label>
+          <input type="text" id="modal-ins-notes" class="form-input" placeholder="e.g. Covers Self + Spouse + 1 Child">
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Policy</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. Credit Card Modal -->
+  <div class="modal-backdrop" id="modal-card">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-card-modal-title">Add Credit Card</h2>
+        <button class="btn-icon btn-close-modal" type="button"><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <form id="form-card-modal">
+        <input type="hidden" id="modal-card-id">
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-card-bank">Bank Name</label>
+            <input type="text" id="modal-card-bank" class="form-input" placeholder="e.g. HDFC Bank, ICICI, SBI" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-card-name">Card Variant</label>
+            <input type="text" id="modal-card-name" class="form-input" placeholder="Regalia Gold / Amazon Pay" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-card-limit">Total Credit Limit (₹)</label>
+            <input type="number" id="modal-card-limit" class="form-input" placeholder="e.g. 500000" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-card-outstanding">Current Dues (₹)</label>
+            <input type="number" id="modal-card-outstanding" class="form-input" placeholder="e.g. 42000" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-card-statement-date">Statement Date (Day)</label>
+            <input type="number" id="modal-card-statement-date" class="form-input" placeholder="e.g. 15" min="1" max="31">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-card-due-date">Payment Due Date (Day)</label>
+            <input type="number" id="modal-card-due-date" class="form-input" placeholder="e.g. 05" min="1" max="31">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-card-last4">Last 4 Digits</label>
+            <input type="text" id="modal-card-last4" class="form-input" maxlength="4" placeholder="4892">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-card-color">Card Skin Style</label>
+            <select id="modal-card-color" class="form-select">
+              <option value="gradient-hdfc">HDFC Classic Navy</option>
+              <option value="gradient-icici">ICICI Crimson Red</option>
+              <option value="gradient-sbi">SBI Ocean Blue</option>
+              <option value="gradient-axis">Axis Burgundy</option>
+              <option value="gradient-generic">Titanium Dark Charcoal</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Credit Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 5. Monthly Bill Modal -->
+  <div class="modal-backdrop" id="modal-bill">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modal-bill-modal-title">Add Recurring Monthly Bill</h2>
+        <button class="btn-icon btn-close-modal" type="button"><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <form id="form-bill-modal">
+        <input type="hidden" id="modal-bill-id">
+
+        <div class="form-group">
+          <label class="form-label" for="modal-bill-title">Bill / Subscription Title</label>
+          <input type="text" id="modal-bill-title" class="form-input" placeholder="e.g. Airtel Fiber / Netflix / BESCOM" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-bill-amount">Amount (₹)</label>
+            <input type="number" id="modal-bill-amount" class="form-input" placeholder="1179" required min="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="modal-bill-category">Category</label>
+            <input type="text" id="modal-bill-category" class="form-input" placeholder="Broadband / Electricity / OTT">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="modal-bill-duedate">Due Date</label>
+            <input type="date" id="modal-bill-duedate" class="form-input">
+          </div>
+          <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-top: 24px;">
+            <input type="checkbox" id="modal-bill-autopay" style="width: 18px; height: 18px;">
+            <label for="modal-bill-autopay" style="font-size: 13px; font-weight: 500;">Auto-Debit / AutoPay Enabled</label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Bill</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 6. Monthly Target Modal -->
+  <div class="modal-backdrop" id="modal-budget-limit">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 class="modal-title">Set Targets for Month</h2>
+        <button class="btn-icon btn-close-modal" type="button"><span class="material-symbols-rounded">close</span></button>
+      </div>
+      <form id="form-budget-limit-modal">
+        <input type="hidden" id="modal-target-month-key">
+
+        <div class="form-group">
+          <label class="form-label" for="modal-target-income">Estimated Monthly Net Inflow / Income (₹)</label>
+          <input type="number" id="modal-target-income" class="form-input" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="modal-target-budget-limit">Monthly Expense Budget Ceiling (₹)</label>
+          <input type="number" id="modal-target-budget-limit" class="form-input" required>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outlined btn-close-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Apply Monthly Target</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Message Container -->
+  <div id="toast-container"></div>
+
+  <!-- Main JavaScript App Entry -->
+  <script src="js/app.js"></script>
+</body>
+</html>
