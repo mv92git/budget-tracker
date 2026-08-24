@@ -545,15 +545,14 @@ class GDriveSyncService {
       if (!res.ok) throw new Error(`Google Drive upload error (Status: ${res.status})`);
       const fileData = await res.json();
 
-      this.store.updateGDriveConfig({
-        folderId: folderId,
-        fileId: fileData.id,
-        lastSyncTime: new Date().toISOString()
-      });
+      // Update sync metadata in memory without calling save() to prevent infinite sync recursion
+      this.store.getState().gdrive.folderId = folderId;
+      this.store.getState().gdrive.fileId = fileData.id;
+      this.store.getState().gdrive.lastSyncTime = new Date().toISOString();
 
       this.notifyStatus({
         state: 'success',
-        message: `Synced to Drive (${folderName}) at ${new Date().toLocaleTimeString('en-IN')}`
+        message: `Synced to Drive at ${new Date().toLocaleTimeString('en-IN')}`
       });
       return true;
     } catch (err) {
@@ -571,7 +570,11 @@ class GDriveSyncService {
       const existingFile = await this.findBackupFile(folderId);
 
       if (!existingFile) {
-        throw new Error(`No backup file (${DRIVE_FILE_NAME}) found in '${folderName}' folder.`);
+        this.notifyStatus({
+          state: 'success',
+          message: `Connected (${this.userEmail || 'Google Drive'})`
+        });
+        return false;
       }
 
       const downloadUrl = `https://www.googleapis.com/drive/v3/files/${existingFile.id}?alt=media`;
@@ -581,16 +584,21 @@ class GDriveSyncService {
       if (!res.ok) throw new Error(`Download failed with status ${res.status}`);
 
       const jsonData = await res.json();
-      this.store.importData(jsonData);
-      this.store.updateGDriveConfig({
-        folderId: folderId,
-        fileId: existingFile.id,
-        lastSyncTime: new Date().toISOString()
-      });
+      
+      // Import directly into store without triggering push
+      const currentClientId = this.store.getState().gdrive?.clientId || (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_CLIENT_ID) || DEFAULT_GOOGLE_CLIENT_ID;
+      this.store.data = { ...getInitialData(), ...jsonData };
+      this.store.data.gdrive.folderId = folderId;
+      this.store.data.gdrive.fileId = existingFile.id;
+      this.store.data.gdrive.lastSyncTime = new Date().toISOString();
+      if (currentClientId) {
+        this.store.data.gdrive.clientId = currentClientId;
+      }
+      this.store.notify();
 
       this.notifyStatus({
         state: 'success',
-        message: `Restored from Google Drive at ${new Date().toLocaleTimeString('en-IN')}`
+        message: `Restored from Drive at ${new Date().toLocaleTimeString('en-IN')}`
       });
       return true;
     } catch (err) {
